@@ -1,0 +1,5 @@
+# example.com/shop [example.com/shop.test]
+./a.go:3:23: undefined: missing
+./a.go:4:26: cannot use 3 (untyped int constant) as string value in return statement
+FAIL	example.com/shop [build failed]
+FAIL

@@ -1,0 +1,209 @@
+.FF.FsE                                                                  [100%]
+==================================== ERRORS ====================================
+__________________________ ERROR at setup of test_db ___________________________
+Traceback (most recent call last):
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 353, in from_call
+    result: TResult | None = func()
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 245, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 167, in _multicall
+    raise exception
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/logging.py", line 843, in pytest_runtest_setup
+    yield
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/capture.py", line 895, in pytest_runtest_setup
+    return (yield)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 165, in pytest_runtest_setup
+    item.session._setupstate.setup(item)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 523, in setup
+    col.setup()
+  File "/opt/python/lib/python3.10/site-packages/_pytest/python.py", line 1723, in setup
+    self._request._fillfixtures()
+  File "/opt/python/lib/python3.10/site-packages/_pytest/fixtures.py", line 707, in _fillfixtures
+    item.funcargs[argname] = self.getfixturevalue(argname)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/fixtures.py", line 539, in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/fixtures.py", line 627, in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/fixtures.py", line 1110, in execute
+    result: FixtureValue = ihook.pytest_fixture_setup(
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 167, in _multicall
+    raise exception
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/setuponly.py", line 36, in pytest_fixture_setup
+    return (yield)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/fixtures.py", line 1202, in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/fixtures.py", line 915, in call_fixture_func
+    fixture_result = fixturefunc(**kwargs)
+  File "/work/py/test_cart.py", line 15, in database
+    raise RuntimeError("cannot connect")
+RuntimeError: cannot connect
+=================================== FAILURES ===================================
+__________________________________ test_total __________________________________
+Traceback (most recent call last):
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 353, in from_call
+    result: TResult | None = func()
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 245, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 167, in _multicall
+    raise exception
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/logging.py", line 850, in pytest_runtest_call
+    yield
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/capture.py", line 900, in pytest_runtest_call
+    return (yield)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/skipping.py", line 268, in pytest_runtest_call
+    return (yield)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 179, in pytest_runtest_call
+    item.runtest()
+  File "/opt/python/lib/python3.10/site-packages/_pytest/python.py", line 1720, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 167, in _multicall
+    raise exception
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/python.py", line 166, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "/work/py/test_cart.py", line 24, in test_total
+    assert total([1, 1]) == 3
+AssertionError: assert 2 == 3
+ +  where 2 = total([1, 1])
+_________________________________ test_nested __________________________________
+Traceback (most recent call last):
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 353, in from_call
+    result: TResult | None = func()
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 245, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 167, in _multicall
+    raise exception
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/logging.py", line 850, in pytest_runtest_call
+    yield
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/capture.py", line 900, in pytest_runtest_call
+    return (yield)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/skipping.py", line 268, in pytest_runtest_call
+    return (yield)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 179, in pytest_runtest_call
+    item.runtest()
+  File "/opt/python/lib/python3.10/site-packages/_pytest/python.py", line 1720, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 167, in _multicall
+    raise exception
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/python.py", line 166, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "/work/py/test_cart.py", line 28, in test_nested
+    check([1, 2], 4)
+  File "/work/py/test_cart.py", line 10, in check
+    assert total(items) == want, "totals differ"
+AssertionError: totals differ
+assert 3 == 4
+ +  where 3 = total([1, 2])
+____________________________ TestCart.test_size[2] _____________________________
+Traceback (most recent call last):
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 353, in from_call
+    result: TResult | None = func()
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 245, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 167, in _multicall
+    raise exception
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/logging.py", line 850, in pytest_runtest_call
+    yield
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/capture.py", line 900, in pytest_runtest_call
+    return (yield)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 139, in _multicall
+    teardown.throw(exception)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/skipping.py", line 268, in pytest_runtest_call
+    return (yield)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/runner.py", line 179, in pytest_runtest_call
+    item.runtest()
+  File "/opt/python/lib/python3.10/site-packages/_pytest/python.py", line 1720, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_hooks.py", line 512, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 167, in _multicall
+    raise exception
+  File "/opt/python/lib/python3.10/site-packages/pluggy/_callers.py", line 121, in _multicall
+    res = hook_impl.function(*args)
+  File "/opt/python/lib/python3.10/site-packages/_pytest/python.py", line 166, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "/work/py/test_cart.py", line 34, in test_size
+    assert {"size": n, "tag": "a"} == {"size": 1, "tag": "a"}
+AssertionError: assert {'size': 2, 'tag': 'a'} == {'size': 1, 'tag': 'a'}
+  
+  Omitting 1 identical items, use -vv to show
+  Differing items:
+  {'size': 2} != {'size': 1}
+  Use -v to get more diff
+=============================== warnings summary ===============================
+test_cart.py::test_total
+  /work/py/test_cart.py:23: UserWarning: old api
+    warnings.warn("old api")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED test_cart.py::test_total - assert 2 == 3
+FAILED test_cart.py::test_nested - AssertionError: totals differ
+FAILED test_cart.py::TestCart::test_size[2] - AssertionError: assert {'size':...
+ERROR test_cart.py::test_db - RuntimeError: cannot connect
+3 failed, 2 passed, 1 skipped, 1 warning, 1 error in 0.02s

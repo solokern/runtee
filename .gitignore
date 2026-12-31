@@ -1,0 +1,6 @@
+/target
+*.log
+!/crates/*/tests/fixtures/*.log
+!/benches/logs/*.log
+/benches/out/
+.DS_Store

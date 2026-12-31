@@ -1,0 +1,70 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.10.9, pytest-9.0.2, pluggy-1.6.0
+rootdir: /work/py
+collected 7 items
+
+test_cart.py .FF.FsE                                                     [100%]
+
+==================================== ERRORS ====================================
+__________________________ ERROR at setup of test_db ___________________________
+
+    @pytest.fixture
+    def database():
+>       raise RuntimeError("cannot connect")
+E       RuntimeError: cannot connect
+
+test_cart.py:15: RuntimeError
+=================================== FAILURES ===================================
+__________________________________ test_total __________________________________
+
+    def test_total():
+        warnings.warn("old api")
+>       assert total([1, 1]) == 3
+E       assert 2 == 3
+E        +  where 2 = total([1, 1])
+
+test_cart.py:24: AssertionError
+_________________________________ test_nested __________________________________
+
+    def test_nested():
+>       check([1, 2], 4)
+
+test_cart.py:28: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+items = [1, 2], want = 4
+
+    def check(items, want):
+>       assert total(items) == want, "totals differ"
+E       AssertionError: totals differ
+E       assert 3 == 4
+E        +  where 3 = total([1, 2])
+
+test_cart.py:10: AssertionError
+____________________________ TestCart.test_size[2] _____________________________
+
+self = <test_cart.TestCart object at 0x10405d2a0>, n = 2
+
+    @pytest.mark.parametrize("n", [1, 2])
+    def test_size(self, n):
+>       assert {"size": n, "tag": "a"} == {"size": 1, "tag": "a"}
+E       AssertionError: assert {'size': 2, 'tag': 'a'} == {'size': 1, 'tag': 'a'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'size': 2} != {'size': 1}
+E         Use -v to get more diff
+
+test_cart.py:34: AssertionError
+=============================== warnings summary ===============================
+test_cart.py::test_total
+  /work/py/test_cart.py:23: UserWarning: old api
+    warnings.warn("old api")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED test_cart.py::test_total - assert 2 == 3
+FAILED test_cart.py::test_nested - AssertionError: totals differ
+FAILED test_cart.py::TestCart::test_size[2] - AssertionError: assert {'size':...
+ERROR test_cart.py::test_db - RuntimeError: cannot connect
+========== 3 failed, 2 passed, 1 skipped, 1 warning, 1 error in 0.04s ==========

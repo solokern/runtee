@@ -1,0 +1,22 @@
+[package]
+name = "runtee-core"
+description = "Library behind runtee: runs a command in its own process group, keeps the full log private, and condenses it to the errors that matter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# The tests read files of the whole repository.
+exclude = ["/tests"]
+
+[dependencies]
+libc.workspace = true
+regex-lite.workspace = true
+
+[lints]
+workspace = true

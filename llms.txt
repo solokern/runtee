@@ -1,0 +1,23 @@
+# runtee
+
+> runtee is a command-line program for macOS and Linux, written in Rust, that runs a build or test command for an AI coding agent. It keeps the full log on disk and prints at most 15 lines: the result, the distinct errors as `file:line:column: message`, and the path of the log. The exit code is the command's own.
+
+- Use: `runtee --timeout 600 -- cargo test`. Everything after `--` is one program with its arguments. No shell is involved.
+- Understands Cargo, rustc, Clippy, nextest, pytest, Jest, Vitest, Go, SwiftPM, xcodebuild, XCTest, Swift Testing, tsc, ESLint, and `file:line: error` output in general.
+- More detail without running the command again: `runtee inspect --max-lines 60 <log-path>`.
+- Machine-readable output: `runtee --json -- <cmd>`, described by `runtee --schema`.
+- Exit codes of its own: 2 usage, 3 refused by a safety rule, 124 timeout, 125 internal error, 126 not executable, 127 not found, 128+N signal N.
+- Install: `brew install solokern/tap/runtee` or `cargo install runtee --locked`.
+- License: MIT or Apache-2.0.
+
+## Docs
+
+- [README](https://github.com/solokern/runtee/blob/main/README.md): before and after, benchmark, options, configuration
+- [Agent snippet](https://github.com/solokern/runtee/blob/main/crates/runtee-cli/assets/agent-guide.md): text for AGENTS.md or CLAUDE.md, also printed by `runtee agent-guide`
+- [JSON Schema](https://github.com/solokern/runtee/blob/main/schemas/v1.output.schema.json): every field of the `--json` output
+
+## Optional
+
+- [Architecture](https://github.com/solokern/runtee/blob/main/ARCHITECTURE.md): modules and design decisions
+- [Security](https://github.com/solokern/runtee/blob/main/SECURITY.md): what is protected, the security floor, how to verify a release
+- [Benchmark](https://github.com/solokern/runtee/blob/main/benches/README.md): logs and method

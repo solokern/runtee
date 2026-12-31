@@ -1,0 +1,66 @@
+Building for debugging...
+[Planning deferred tasks]
+[27 / 50]
+[28 / 51] Shop
+[32 / 55] Shop
+/work/sw/Sources/Shop/Shop.swift:1:48: [1;33mwarning: [1;39minitialization of immutable value 'unused' was never used; consider replacing with assignment to '_' or removing it[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m1 |[0;0m public func total(_ items: [Int]) -> Int { let unused = 1; return items.reduce(0, +) }
+  [0;36m|[0;0m                                                `- [1;33mwarning: [1;39minitialization of immutable value 'unused' was never used; consider replacing with assignment to '_' or removing it[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/no-usage\NoUsage]8;;\]
+[0;36m2 |[0;0m 
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+[40 / 55] Shop
+[45 / 56] ShopTests-product
+[54 / 124]
+[60 / 124]
+[64 / 124]
+[66 / 124]
+[67 / 124]
+[72 / 124]
+[76 / 124]
+[77 / 124]
+[80 / 124]
+[84 / 124]
+[87 / 124]
+[89 / 124]
+[90 / 124]
+[101 / 124]
+[102 / 124]
+[106 / 124]
+[109 / 124]
+[110 / 124]
+[113 / 124] ShopTests-product
+[118 / 124] ShopTests-product
+[120 / 124] ShopTests-product
+Build complete! (8.73 sec)
+Test Suite 'All tests' started at 2026-12-31 03:45:09.578.
+Test Suite 'ShopTests.xctest' started at 2026-12-31 03:45:09.580.
+Test Suite 'CartTests' started at 2026-12-31 03:45:09.580.
+Test Case '-[ShopTests.CartTests testAdds]' started.
+Test Case '-[ShopTests.CartTests testAdds]' passed (0.000 seconds).
+Test Case '-[ShopTests.CartTests testDiscount]' started.
+/work/sw/Tests/ShopTests/ShopTests.swift:7: error: -[ShopTests.CartTests testDiscount] : XCTAssertEqual failed: ("10") is not equal to ("9") - discount is off
+Test Case '-[ShopTests.CartTests testDiscount]' failed (0.354 seconds).
+Test Case '-[ShopTests.CartTests testLater]' started.
+/work/sw/Tests/ShopTests/ShopTests.swift:8: -[ShopTests.CartTests testLater] : Test skipped - later
+Test Case '-[ShopTests.CartTests testLater]' skipped (0.001 seconds).
+Test Suite 'CartTests' failed at 2026-12-31 03:45:09.935.
+	 Executed 3 tests, with 1 test skipped and 1 failure (0 unexpected) in 0.355 (0.355) seconds
+Test Suite 'ShopTests.xctest' failed at 2026-12-31 03:45:09.935.
+	 Executed 3 tests, with 1 test skipped and 1 failure (0 unexpected) in 0.355 (0.355) seconds
+Test Suite 'All tests' failed at 2026-12-31 03:45:09.935.
+	 Executed 3 tests, with 1 test skipped and 1 failure (0 unexpected) in 0.355 (0.357) seconds
+◇ Test run started.
+↳ Testing Library Version: 2503
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Test good() started.
+◇ Test wrong() started.
+✔ Test good() passed after 0.001 seconds.
+✘ Test wrong() recorded an issue at ShopTests.swift:11:22: Expectation failed: total([1, 1]) == 3
+↳ total([1, 1]) == 3 → false
+↳   total([1, 1]) → 2
+✘ Test wrong() failed after 0.001 seconds with 1 issue.
+✘ Test run with 2 tests in 0 suites failed after 0.001 seconds with 1 issue.
+Note: Some test targets reported failures:
+  - ShopTests (XCTest)
+  - ShopTests (Swift Testing)

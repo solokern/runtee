@@ -1,0 +1,200 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build -scheme Shop-Package -destination platform=macOS -derivedDataPath /work/dd2 COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=/home/dev/Library/Caches/xcode/cas MODULE_CACHE_DIR=/home/dev/Library/Caches/xcode/module-cache SDK_STAT_CACHE_DIR=/home/dev/Library/Caches/xcode/sdk-stat-cache CLANG_MODULE_CACHE_PATH=/home/dev/Library/Caches/xcode/clang-module-cache -jobs 3
+
+Build settings from command line:
+    CLANG_MODULE_CACHE_PATH = /home/dev/Library/Caches/xcode/clang-module-cache
+    COMPILATION_CACHE_CAS_PATH = /home/dev/Library/Caches/xcode/cas
+    COMPILATION_CACHE_ENABLE_CACHING = YES
+    MODULE_CACHE_DIR = /home/dev/Library/Caches/xcode/module-cache
+    SDK_STAT_CACHE_DIR = /home/dev/Library/Caches/xcode/sdk-stat-cache
+
+Resolve Package Graph
+2026-12-31 04:06:24.410 xcodebuild[40237:29320153] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  Shop: /work/swbad
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00000000-0000000000000000, name:My Mac }
+{ platform:macOS, arch:x86_64, id:00000000-0000000000000000, name:My Mac }
+{ platform:macOS, arch:arm64, variant:Mac Catalyst, id:00000000-0000000000000000, name:My Mac }
+{ platform:macOS, arch:x86_64, variant:Mac Catalyst, id:00000000-0000000000000000, name:My Mac }
+{ platform:macOS, arch:arm64, variant:DriverKit, id:00000000-0000000000000000, name:My Mac }
+{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:00000000-0000000000000000, name:My Mac }
+{ platform:macOS, arch:arm64e.x1, variant:Designed for [iPad,iPhone], id:00000000-0000000000000000, name:My Mac }
+{ platform:macOS, arch:arm64_32, variant:Designed for [iPad,iPhone], id:00000000-0000000000000000, name:My Mac }
+Build Preparation
+Build task concurrency set to 3 via user default IDEBuildOperationMaxNumberOfConcurrentCompileTasks
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'Shop' in project 'Shop' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 436098fc079e58a0bf261c1ced375f9c
+Build description path: /work/dd2/Build/Intermediates.noindex/XCBuildData/436098fc079e58a0bf261c1ced375f9c.xcbuilddata
+ValidateCAS /home/dev/Library/Caches/xcode/cas/builtin /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/llvm-cas
+validation skipped
+
+CreateBuildDirectory /work/dd2/SDKExplicitPrecompiledModules
+    cd /work/swbad/.swiftpm/xcode
+    builtin-create-build-directory /work/dd2/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory /work/dd2/Build/Products
+    cd /work/swbad/.swiftpm/xcode
+    builtin-create-build-directory /work/dd2/Build/Products
+
+WriteCASConfig /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/.cas-config
+    cd /work/swbad/.swiftpm/xcode
+    write-file /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/.cas-config
+
+CreateBuildDirectory /work/dd2/Build/Intermediates.noindex
+    cd /work/swbad/.swiftpm/xcode
+    builtin-create-build-directory /work/dd2/Build/Intermediates.noindex
+
+CreateBuildDirectory /home/dev/Library/Caches/xcode/module-cache
+    cd /work/swbad/.swiftpm/xcode
+    builtin-create-build-directory /home/dev/Library/Caches/xcode/module-cache
+
+CreateBuildDirectory /home/dev/Library/Caches/xcode/cas
+    cd /work/swbad/.swiftpm/xcode
+    builtin-create-build-directory /home/dev/Library/Caches/xcode/cas
+
+CreateBuildDirectory /work/dd2/Build/Products/Debug
+    cd /work/swbad/.swiftpm/xcode
+    builtin-create-build-directory /work/dd2/Build/Products/Debug
+
+CreateBuildDirectory /work/dd2/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /work/swbad/.swiftpm/xcode
+    builtin-create-build-directory /work/dd2/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /work/dd2/Build/Intermediates.noindex/PrecompiledHeaders
+    cd /work/swbad/.swiftpm/xcode
+    builtin-create-build-directory /work/dd2/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory /work/dd2/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /work/swbad/.swiftpm/xcode
+    builtin-create-build-directory /work/dd2/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /work/dd2/Build/Products/Debug/PackageFrameworks
+    cd /work/swbad/.swiftpm/xcode
+    builtin-create-build-directory /work/dd2/Build/Products/Debug/PackageFrameworks
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk /home/dev/Library/Caches/xcode/sdk-stat-cache/SDKStatCaches.noindex/macosx27.3-26C57-60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+    cd /work/swbad/.swiftpm/xcode
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -o /home/dev/Library/Caches/xcode/sdk-stat-cache/SDKStatCaches.noindex/macosx27.3-26C57-60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+
+CreateBuildDirectory /work/dd2/Build/Intermediates.noindex/EagerLinkingTBDs/Debug
+    cd /work/swbad/.swiftpm/xcode
+    builtin-create-build-directory /work/dd2/Build/Intermediates.noindex/EagerLinkingTBDs/Debug
+
+WriteAuxiliaryFile /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.modulemap (in target 'Shop' from project 'Shop')
+    cd /work/swbad
+    write-file /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.modulemap
+
+WriteAuxiliaryFile /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.DependencyStaticMetadataFileList (in target 'Shop' from project 'Shop')
+    cd /work/swbad
+    write-file /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.DependencyMetadataFileList (in target 'Shop' from project 'Shop')
+    cd /work/swbad
+    write-file /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.DependencyMetadataFileList
+
+WriteAuxiliaryFile /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop_const_extract_protocols.json (in target 'Shop' from project 'Shop')
+    cd /work/swbad
+    write-file /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop_const_extract_protocols.json
+
+WriteAuxiliaryFile /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.SwiftFileList (in target 'Shop' from project 'Shop')
+    cd /work/swbad
+    write-file /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.SwiftFileList
+
+WriteAuxiliaryFile /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.SwiftConstValuesFileList (in target 'Shop' from project 'Shop')
+    cd /work/swbad
+    write-file /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.LinkFileList (in target 'Shop' from project 'Shop')
+    cd /work/swbad
+    write-file /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.LinkFileList
+
+WriteAuxiliaryFile /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-OutputFileMap.json (in target 'Shop' from project 'Shop')
+    cd /work/swbad
+    write-file /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-OutputFileMap.json
+
+Copy /work/dd2/Build/Intermediates.noindex/GeneratedModuleMaps/Shop.modulemap /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.modulemap (in target 'Shop' from project 'Shop')
+    cd /work/swbad
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Shop.modulemap /work/dd2/Build/Intermediates.noindex/GeneratedModuleMaps
+
+SwiftDriver Shop normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Shop' from project 'Shop')
+    cd /work/swbad/.swiftpm/xcode
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name Shop -Onone @/work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos12.0 -g -module-cache-path /home/dev/Library/Caches/xcode/clang-module-cache -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /work/dd2/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /work/dd2/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /work/dd2/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j10 -enable-batch-mode -incremental -output-file-map /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /work/dd2/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /home/dev/Library/Caches/xcode/module-cache -sdk-module-cache-path /work/dd2/SDKExplicitPrecompiledModules -cache-compile-job -cas-path /home/dev/Library/Caches/xcode/cas/builtin -emit-dependencies -emit-module -emit-module-path /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /work/dd2/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -package-name swbad -emit-const-values -const-gather-protocols-list /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop_const_extract_protocols.json -Xcc -I/work/dd2/Build/Products/Debug/include -Xcc -I/work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources-normal/arm64 -Xcc -I/work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources/arm64 -Xcc -I/work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop-Swift.h -working-directory /work/swbad/.swiftpm/xcode -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /work/dd2/SDKExplicitPrecompiledModules/SwiftShims-CX5MCA8JX2I4632QMWVMOHI8V.pcm
+Cache hit
+
+SwiftExplicitDependencyGeneratePcm arm64 /work/dd2/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-ARK5ZD5CVQTPJE79KBXEESGMH.pcm
+Cache hit
+
+SwiftCachingPruneData /home/dev/Library/Caches/xcode/cas/builtin /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Shop (in target 'Shop' from project 'Shop')
+
+SwiftCompile normal arm64 (in target 'Shop' from project 'Shop')
+    cd /work/swbad/.swiftpm/xcode
+    
+
+Cache miss
+SwiftCompile normal arm64 Compiling\ Shop.swift /work/swbad/Sources/Shop/Shop.swift (in target 'Shop' from project 'Shop')
+
+SwiftCompile normal arm64 /work/swbad/Sources/Shop/Shop.swift (in target 'Shop' from project 'Shop')
+    cd /work/swbad/.swiftpm/xcode
+    builtin-SwiftPerFileCompile Shop.swift
+
+Cache miss
+/work/swbad/Sources/Shop/Shop.swift:2:18: error: cannot convert value of type 'String' to specified type 'Int'
+    let n: Int = "three"
+                 ^~~~~~~
+/work/swbad/Sources/Shop/Shop.swift:3:12: error: cannot find 'nope' in scope
+    return nope(n)
+           ^~~~
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c -primary-file /work/swbad/Sources/Shop/Shop.swift -emit-dependencies-path /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.d -emit-const-values-path /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftconstvalues -emit-reference-dependencies-path /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.swiftdeps -serialize-diagnostics-path /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.dia -target arm64-apple-macos12.0 -direct-clang-cc1-module-build -Xcc -cc1 -Xcc -fansi-escape-codes -Xcc -ferror-limit -Xcc 19 -Xcc -Wdeprecated-objc-isa-usage -Xcc -Werror\=deprecated-objc-isa-usage -Xcc -Werror\=implicit-function-declaration -Xcc -Wno-elaborated-enum-base -Xcc -Wno-error\=allocator-wrappers -Xcc -disable-free -Xcc -fno-pch-timestamp -Xcc -fsyntax-only -Xcc -x -Xcc objective-c -Xcc \<swift-imported-modules\> -Xcc -target-abi -Xcc darwinpcs -Xcc -target-cpu -Xcc apple-m1 -Xcc -target-feature -Xcc +v8.5a -Xcc -target-feature -Xcc +aes -Xcc -target-feature -Xcc +altnzcv -Xcc -target-feature -Xcc +ccdp -Xcc -target-feature -Xcc +ccpp -Xcc -target-feature -Xcc +complxnum -Xcc -target-feature -Xcc +crc -Xcc -target-feature -Xcc +dotprod -Xcc -target-feature -Xcc +flagm -Xcc -target-feature -Xcc +fp-armv8 -Xcc -target-feature -Xcc +fp16fml -Xcc -target-feature -Xcc +fptoint -Xcc -target-feature -Xcc +fullfp16 -Xcc -target-feature -Xcc +jsconv -Xcc -target-feature -Xcc +lse -Xcc -target-feature -Xcc +neon -Xcc -target-feature -Xcc +pauth -Xcc -target-feature -Xcc +perfmon -Xcc -target-feature -Xcc +predres -Xcc -target-feature -Xcc +ras -Xcc -target-feature -Xcc +rcpc -Xcc -target-feature -Xcc +rdm -Xcc -target-feature -Xcc +sb -Xcc -target-feature -Xcc +sha2 -Xcc -target-feature -Xcc +sha3 -Xcc -target-feature -Xcc +specrestrict -Xcc -target-feature -Xcc +ssbs -Xcc -triple -Xcc arm64-apple-macosx27.3.0 -Xcc -target-linker-version -Xcc 27033.1 -Xcc -target-sdk-version\=27.3 -Xcc -fmodules-validate-system-headers -Xcc -fno-modulemap-allow-subdirectory-search -Xcc -isysroot -Xcc /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -Xcc -resource-dir -Xcc /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/clang -Xcc -fmodule-format\=obj -Xcc -fapinotes-swift-version\=6 -Xcc -std\=gnu11 -Xcc -fexperimental-late-parse-attributes -Xcc -fapinotes-modules -Xcc -fexperimental-bounds-safety-attributes -Xcc -fexceptions -Xcc -fskip-odr-check-in-gmf -Xcc -fmodules -Xcc -fno-implicit-modules -Xcc -fretain-comments-from-system-headers -Xcc -fobjc-exceptions -Xcc -fmax-type-align\=16 -Xcc -fstack-check -Xcc -fvisibility-inlines-hidden-static-local-var -Xcc -fmodule-feature -Xcc swift -Xcc -fno-odr-hash-protocols -Xcc -pic-level -Xcc 2 -Xcc -fencode-extended-block-signature -Xcc -stack-protector -Xcc 1 -Xcc -fobjc-runtime\=macosx-27.3.0 -Xcc -fobjc-arc -Xcc -fobjc-runtime-has-weak -Xcc -fobjc-weak -Xcc -fgnuc-version\=4.2.1 -Xcc -fblocks -Xcc -fno-convergent-functions -Xcc -ffp-contract\=on -Xcc -fclang-abi-compat\=4.0 -Xcc -fno-experimental-relative-c++-abi-vtables -Xcc -fno-file-reproducible -Xcc -clang-vendor-feature\=+disableNonDependentMemberExprInCurrentInstantiation -Xcc -clang-vendor-feature\=+enableAggressiveVLAFolding -Xcc -clang-vendor-feature\=+revert09abecef7bbf -Xcc -clang-vendor-feature\=+thisNoAlignAttr -Xcc -clang-vendor-feature\=+thisNoNullAttr -Xcc -clang-vendor-feature\=+disableAtImportPrivateFrameworkInImplementationError -Xcc -O0 -Xcc -fno-assume-unique-vtables -Xcc -fcommon -Xcc -fdwarf2-cfi-asm -Xcc -fobjc-msgsend-selector-stubs -Xcc -fregister-global-dtors-with-atexit -Xcc -fno-strict-return -Xcc -debugger-tuning\=lldb -Xcc -disable-llvm-verifier -Xcc -funwind-tables\=1 -Xcc -enable-tlsdesc -Xcc -clear-ast-before-backend -Xcc -discard-value-names -Xcc -mframe-pointer\=non-leaf -Xcc -fno-loop-interchange -Xcc -save-temps\=obj -Xcc -fdiagnostics-hotness-threshold\=0 -Xcc -fdiagnostics-misexpect-tolerance\=0 -Xcc -D -Xcc __swift__\=60404 -Xcc -D -Xcc _ISO646_H_ -Xcc -D -Xcc __ISO646_H -Xcc -D -Xcc SWIFT_SDK_OVERLAY_APPKIT_EPOCH\=2 -Xcc -D -Xcc SWIFT_SDK_OVERLAY_FOUNDATION_EPOCH\=8 -Xcc -D -Xcc SWIFT_SDK_OVERLAY2_SCENEKIT_EPOCH\=3 -Xcc -D -Xcc SWIFT_SDK_OVERLAY_GAMEPLAYKIT_EPOCH\=1 -Xcc -D -Xcc SWIFT_SDK_OVERLAY_SPRITEKIT_EPOCH\=1 -Xcc -D -Xcc SWIFT_SDK_OVERLAY_COREIMAGE_EPOCH\=2 -Xcc -D -Xcc SWIFT_SDK_OVERLAY_DISPATCH_EPOCH\=2 -Xcc -D -Xcc SWIFT_SDK_OVERLAY_PTHREAD_EPOCH\=1 -Xcc -D -Xcc SWIFT_SDK_OVERLAY_COREGRAPHICS_EPOCH\=0 -Xcc -D -Xcc SWIFT_SDK_OVERLAY_UIKIT_EPOCH\=2 -Xcc -D -Xcc SWIFT_CLASS_EXTRA\= -Xcc -D -Xcc __SWIFT_ATTR_SUPPORTS_SENDABLE_DECLS\=1 -Xcc -D -Xcc __SWIFT_COMPILER_VERSION\=6004004003006 -Xcc -D -Xcc __SWIFT_ATTR_SUPPORTS_SENDING\=1 -Xcc -D -Xcc _LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -Xcc -D -Xcc SWIFT_PACKAGE -Xcc -D -Xcc DEBUG\=1 -Xcc -fdefine-target-os-macros -Xcc -fdepfile-entry\=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk/SDKSettings.json -disable-cross-import-overlay-search -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libSwiftMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#SwiftMacros -clang-include-tree-filelist llvmcas://cd3d9b30b125f12944ee433c6f0b1015aa3896070bac30d3e276dc99b7c95080 -disable-implicit-swift-modules -Xcc -fno-implicit-modules -Xcc -fno-implicit-module-maps -explicit-swift-module-map-file llvmcas://90441401dbf4a3661bbe924b156b3340a93ee4473deae3dead4b5cdc6c79940f -Xllvm -aarch64-use-tbi -enable-objc-interop -stack-check -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -no-color-diagnostics -enable-testing -g -debug-info-format\=dwarf -dwarf-version\=4 -profile-generate -profile-coverage-mapping -swift-version 6 -Onone -D SWIFT_PACKAGE -D DEBUG -D SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -D Xcode -serialize-debugging-options -enable-experimental-feature DebugDescriptionMacro -empty-abi-descriptor -validate-clang-modules-once -clang-build-session-file /work/dd2/ModuleCache.noindex/Session.modulevalidation -enable-anonymous-context-mangled-names -file-compilation-dir /work/swbad/.swiftpm/xcode -cache-compile-job -cas-path /home/dev/Library/Caches/xcode/cas/builtin -auto-bridging-header-chaining -module-name Shop -package-name swbad -const-gather-protocols-file /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop_const_extract_protocols.json -disable-clang-spi -clang-target arm64-apple-macos27.3 -target-sdk-version 27.3 -target-sdk-name macosx27.3 -in-process-plugin-server-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/libSwiftInProcPluginServer.dylib -parse-as-library -o /work/dd2/Build/Intermediates.noindex/Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.o -debug-module-path llvmcas://6775ee56080080ab59aed2223bb74564ec065ec6566f21c8c429fd099b9b7c0c -index-unit-output-path /Shop.build/Debug/Shop-t.build/Objects-normal/arm64/Shop.o -index-store-path /work/dd2/Index.noindex/DataStore -index-system-modules
+SwiftDriverJobDiscovery normal arm64 Emitting module for Shop (in target 'Shop' from project 'Shop')
+
+CompilationCacheMetrics
+note: 2 hits / 4 cacheable tasks (50%)
+
+PruneExplicitPrecompiledModules /work/dd2/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /work/dd2/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /work/dd2/SDKExplicitPrecompiledModules
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal arm64 /work/swbad/Sources/Shop/Shop.swift (in target 'Shop' from project 'Shop')
+	SwiftCompile normal arm64 Compiling\ Shop.swift /work/swbad/Sources/Shop/Shop.swift (in target 'Shop' from project 'Shop')
+	Building workspace Shop with scheme Shop-Package
+(3 failures)

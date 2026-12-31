@@ -1,0 +1,65 @@
+[workspace]
+resolver = "3"
+members = ["crates/runtee-core", "crates/runtee-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT OR Apache-2.0"
+authors = ["solokern"]
+repository = "https://github.com/solokern/runtee"
+# The Homebrew formula needs one.
+homepage = "https://github.com/solokern/runtee#readme"
+readme = "README.md"
+keywords = ["ai-agents", "test-runner", "logs", "tokens", "cli"]
+categories = ["command-line-utilities", "development-tools::testing"]
+
+[workspace.dependencies]
+runtee-core = { version = "0.1.0", path = "crates/runtee-core" }
+libc = "0.2.172"
+regex-lite = "0.1.6"
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.140"
+toml = { version = "1.0", default-features = false, features = ["std", "parse", "serde"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# `text` and `test` are both the right word in half of this code.
+similar_names = "allow"
+# A summary must never replace the exit code of the command, so nothing here may panic.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+indexing_slicing = "deny"
+string_slice = "deny"
+# Output goes through one writer that tolerates a closed pipe, and only `main` picks the exit code.
+print_stdout = "deny"
+print_stderr = "deny"
+exit = "deny"
+dbg_macro = "deny"
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
+allow_attributes_without_reason = "deny"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# `dist` builds releases with this profile.
+[profile.dist]
+inherits = "release"

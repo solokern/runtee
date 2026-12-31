@@ -1,0 +1,39 @@
+   Compiling ledger v0.1.0 (/work/rs)
+warning: unused variable: `unused`
+ --> src/lib.rs:7:9
+  |
+7 |     let unused = 1;
+  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ledger` (lib) generated 1 warning (run `cargo fix --lib -p ledger` to apply 1 suggestion)
+warning: `ledger` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (target/debug/build/ledger/b83be5d78ca532c2/out/ledger-b83be5d78ca532c2)
+
+running 6 tests
+test tests::later ... ignored, slow
+test tests::adds ... ok
+test tests::balances ... ok
+test tests::returns_err ... ok
+test tests::plain ... ok
+test tests::should_overflow - should panic ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/api.rs (target/debug/build/ledger/fb98b7f07c4538ad/out/api-fb98b7f07c4538ad)
+
+running 1 test
+test api_ok ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ledger
+
+running 1 test
+test src/lib.rs - add (line 3) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.32s; merged doctests compilation took 0.14s

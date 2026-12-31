@@ -1,0 +1,90 @@
+   Compiling ledger v0.1.0 (/work/rs)
+warning: unused variable: `unused`
+ --> src/lib.rs:7:9
+  |
+7 |     let unused = 1;
+  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ledger` (lib) generated 1 warning (run `cargo fix --lib -p ledger` to apply 1 suggestion)
+warning: `ledger` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
+     Running unittests src/lib.rs (target/debug/build/ledger/b83be5d78ca532c2/out/ledger-b83be5d78ca532c2)
+
+running 6 tests
+test tests::later ... ignored, slow
+test tests::adds ... ok
+test tests::should_overflow - should panic ... FAILED
+test tests::returns_err ... FAILED
+test tests::plain ... FAILED
+test tests::balances ... FAILED
+
+failures:
+
+---- tests::should_overflow stdout ----
+note: test did not panic as expected at src/lib.rs:24:8
+---- tests::returns_err stdout ----
+Error: ParseIntError { kind: InvalidDigit }
+
+---- tests::plain stdout ----
+
+thread 'tests::plain' (29092672) panicked at src/lib.rs:19:18:
+assertion failed: add(1, 1) == 3
+
+---- tests::balances stdout ----
+noise from the test
+
+thread 'tests::balances' (29092671) panicked at src/lib.rs:17:54:
+assertion `left == right` failed: ledger is off
+  left: 4
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::balances
+    tests::plain
+    tests::returns_err
+    tests::should_overflow
+
+test result: FAILED. 1 passed; 4 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`
+     Running tests/api.rs (target/debug/build/ledger/fb98b7f07c4538ad/out/api-fb98b7f07c4538ad)
+
+running 1 test
+test api_ok ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ledger
+
+running 1 test
+test src/lib.rs - add (line 3) ... FAILED
+
+failures:
+
+---- src/lib.rs - add (line 3) stdout ----
+Test executable failed (exit status: 101).
+
+stderr:
+
+thread 'main' (29092752) panicked at /tmp/rustdoctest4wsrF8/doctest_bundle_2024.rs:6:1:
+assertion `left == right` failed
+  left: 2
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+failures:
+    src/lib.rs - add (line 3)
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.34s; merged doctests compilation took 0.16s
+error: doctest failed, to rerun pass `--doc`
+error: 2 targets failed:
+    `--lib`
+    `--doc`

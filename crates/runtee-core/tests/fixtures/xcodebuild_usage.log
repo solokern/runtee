@@ -1,0 +1,19 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -scheme Shop -destination platform=macOS -derivedDataPath /work/dd COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=/home/dev/Library/Caches/xcode/cas MODULE_CACHE_DIR=/home/dev/Library/Caches/xcode/module-cache SDK_STAT_CACHE_DIR=/home/dev/Library/Caches/xcode/sdk-stat-cache CLANG_MODULE_CACHE_PATH=/home/dev/Library/Caches/xcode/clang-module-cache -jobs 3
+
+Build settings from command line:
+    CLANG_MODULE_CACHE_PATH = /home/dev/Library/Caches/xcode/clang-module-cache
+    COMPILATION_CACHE_CAS_PATH = /home/dev/Library/Caches/xcode/cas
+    COMPILATION_CACHE_ENABLE_CACHING = YES
+    MODULE_CACHE_DIR = /home/dev/Library/Caches/xcode/module-cache
+    SDK_STAT_CACHE_DIR = /home/dev/Library/Caches/xcode/sdk-stat-cache
+
+Resolve Package Graph
+2026-12-31 03:52:09.817 xcodebuild[17362:29179847] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+
+
+Resolved source packages:
+  Shop: /work/sw
+
+2026-12-31 03:52:09.861 xcodebuild[17362:29179847] Writing error result bundle to /tmp/ResultBundle_2026-31-12_03-52-0009.xcresult
+xcodebuild: error: The workspace named "Shop" does not contain a scheme named "Shop". The "-list" option can be used to find the names of the schemes in the workspace.

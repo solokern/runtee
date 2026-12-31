@@ -1,0 +1,28 @@
+[package]
+name = "runtee"
+description = "Build and test runner that gives AI coding agents a 15-line summary with exact file:line errors, and keeps the full log on disk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# The tests read files of the whole repository.
+exclude = ["/tests"]
+
+[[bin]]
+name = "runtee"
+path = "src/main.rs"
+
+[dependencies]
+runtee-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

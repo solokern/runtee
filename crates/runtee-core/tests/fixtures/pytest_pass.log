@@ -1,0 +1,9 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.10.9, pytest-9.0.2, pluggy-1.6.0 -- /opt/python/bin/python3
+rootdir: /work/pyc
+collecting ... collected 2 items
+
+test_fine.py::test_a PASSED                                              [ 50%]
+test_fine.py::test_b PASSED                                              [100%]
+
+============================== 2 passed in 0.01s ===============================

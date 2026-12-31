@@ -1,0 +1,5 @@
+=== RUN   TestA
+    a_test.go:3: x
+--- PASS: TestA (0.00s)
+PASS
+ok  	example.com/shop	0.189s

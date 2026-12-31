@@ -1,0 +1,21 @@
+runtee - run a command, read 15 lines instead of 5,000
+
+  runtee [options] -- <cmd> [args...]    run it, print a summary, keep the full log
+  runtee inspect [options] <log-path>    summarize a log that already exists
+  runtee clean [--older-than-hours 24]   remove old logs that nobody is using
+  runtee config --show                   settings in effect, and who set them
+  runtee --schema                        JSON Schema of the --json output
+  runtee agent-guide                     snippet for AGENTS.md, CLAUDE.md or .cursorrules
+
+Options
+  --json               one JSON object instead of text
+  --max-lines <n>      length of the summary, 3 to 200 (15)
+  --preset <name>      auto, cargo, go, pytest, jest, vitest, swift, tsc, eslint, generic (auto)
+  --timeout <sec>      stop the command and everything it started after this time (0: never)
+  --kill-after <sec>   grace between TERM and KILL (5)
+  --log-dir <dir>      where to keep logs, a folder that only you can enter
+  --label <name>       name to show instead of the command
+  -h, --help   -V, --version
+
+Exit code: the command's own. 124 timeout, 126 not executable, 127 not found, 128+N signal N.
+From runtee itself: 2 usage, 3 refused by a safety rule or a config file, 125 internal error.

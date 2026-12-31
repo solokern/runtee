@@ -1,0 +1,29 @@
+# Checked by `cargo deny check`, in CI and before a release.
+
+[graph]
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "aarch64-unknown-linux-musl",
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-unknown-linux-gnu",
+]
+all-features = true
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
+confidence-threshold = 0.95
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+# Each of these would add more code than the feature that needs it.
+deny = ["clap", "regex", "tokio", "nix", "chrono"]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

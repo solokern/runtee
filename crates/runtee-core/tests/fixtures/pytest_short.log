@@ -1,0 +1,41 @@
+.FF.FsE                                                                  [100%]
+==================================== ERRORS ====================================
+__________________________ ERROR at setup of test_db ___________________________
+test_cart.py:15: in database
+    raise RuntimeError("cannot connect")
+E   RuntimeError: cannot connect
+=================================== FAILURES ===================================
+__________________________________ test_total __________________________________
+test_cart.py:24: in test_total
+    assert total([1, 1]) == 3
+E   assert 2 == 3
+E    +  where 2 = total([1, 1])
+_________________________________ test_nested __________________________________
+test_cart.py:28: in test_nested
+    check([1, 2], 4)
+test_cart.py:10: in check
+    assert total(items) == want, "totals differ"
+E   AssertionError: totals differ
+E   assert 3 == 4
+E    +  where 3 = total([1, 2])
+____________________________ TestCart.test_size[2] _____________________________
+test_cart.py:34: in test_size
+    assert {"size": n, "tag": "a"} == {"size": 1, "tag": "a"}
+E   AssertionError: assert {'size': 2, 'tag': 'a'} == {'size': 1, 'tag': 'a'}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Differing items:
+E     {'size': 2} != {'size': 1}
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+test_cart.py::test_total
+  /work/py/test_cart.py:23: UserWarning: old api
+    warnings.warn("old api")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED test_cart.py::test_total - assert 2 == 3
+FAILED test_cart.py::test_nested - AssertionError: totals differ
+FAILED test_cart.py::TestCart::test_size[2] - AssertionError: assert {'size':...
+ERROR test_cart.py::test_db - RuntimeError: cannot connect
+3 failed, 2 passed, 1 skipped, 1 warning, 1 error in 0.04s

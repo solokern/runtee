@@ -1,0 +1,10 @@
+--- FAIL: TestTotals (0.00s)
+    --- FAIL: TestTotals/two_items (0.00s)
+        cart_test.go:14: got 2 want 3
+--- FAIL: TestBad (0.00s)
+    cart_test.go:18: first
+        second line
+    cart_test.go:18: another
+FAIL
+FAIL	example.com/shop	0.134s
+FAIL

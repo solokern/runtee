@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/solokern/runtee/main/schemas/v1.output.schema.json",
+  "title": "runtee --json output, version 1",
+  "description": "One object per call, on one line. Later 1.x versions may add fields, so ignore unknown ones.",
+  "type": "object",
+  "required": ["schema_version", "kind", "ok"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "kind": { "enum": ["run", "inspect", "clean", "config", "error"] },
+    "ok": { "type": "boolean" }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/report" },
+    { "$ref": "#/$defs/clean" },
+    { "$ref": "#/$defs/config" },
+    { "$ref": "#/$defs/error" }
+  ],
+  "$defs": {
+    "report": {
+      "description": "From `runtee -- <cmd>` and `runtee inspect <log>`.",
+      "type": "object",
+      "required": [
+        "kind", "exit_code", "signal", "timed_out", "duration_ms", "label", "runner", "tests",
+        "warnings", "errors_total", "errors", "notes", "tail", "log"
+      ],
+      "properties": {
+        "kind": { "enum": ["run", "inspect"] },
+        "ok": {
+          "description": "Exit code 0. For a log without a recorded exit code, whether it shows no errors.",
+          "type": "boolean"
+        },
+        "exit_code": {
+          "description": "The command's own code, 124 after a timeout, 126 or 127 if it could not be started, 128+N after signal N. Null for a log that runtee did not record.",
+          "type": ["integer", "null"]
+        },
+        "signal": { "type": ["integer", "null"] },
+        "timed_out": { "type": "boolean" },
+        "duration_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "label": { "type": "string" },
+        "runner": {
+          "enum": ["cargo", "go", "pytest", "jest", "vitest", "swift", "tsc", "eslint", "generic"]
+        },
+        "tests": {
+          "description": "Null if the log reports no test results, which is not the same as zero.",
+          "type": ["object", "null"],
+          "required": ["passed", "failed", "skipped"],
+          "properties": {
+            "passed": {
+              "description": "Null if the tool does not say, like `go test` without -v.",
+              "type": ["integer", "null"],
+              "minimum": 0
+            },
+            "failed": { "type": "integer", "minimum": 0 },
+            "skipped": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "warnings": { "type": "integer", "minimum": 0 },
+        "errors_total": {
+          "description": "Distinct errors in the log. `errors` holds the first of them, as many as --max-lines allows. Counting stops at a few thousand.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "errors": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } },
+        "notes": {
+          "description": "Contradictions, such as exit code 0 with failed tests.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "tail": {
+          "description": "The last lines of the log, if the errors alone do not explain the result.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "log": {
+          "type": "object",
+          "required": ["path", "bytes", "lines"],
+          "properties": {
+            "path": { "type": "string" },
+            "bytes": { "type": "integer", "minimum": 0 },
+            "lines": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "required": ["file", "line", "column", "test", "message", "detail", "count"],
+      "properties": {
+        "file": {
+          "description": "Relative to the current folder if it lies below it.",
+          "type": ["string", "null"]
+        },
+        "line": { "type": ["integer", "null"], "minimum": 0 },
+        "column": { "type": ["integer", "null"], "minimum": 0 },
+        "test": { "type": ["string", "null"] },
+        "message": { "type": "string" },
+        "detail": { "type": "array", "items": { "type": "string" } },
+        "count": {
+          "description": "How often the log has this error, for this test or for others.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "clean": {
+      "description": "From `runtee clean`.",
+      "type": "object",
+      "required": ["kind", "removed", "freed_bytes", "kept", "in_use"],
+      "properties": {
+        "kind": { "const": "clean" },
+        "removed": { "type": "integer", "minimum": 0 },
+        "freed_bytes": { "type": "integer", "minimum": 0 },
+        "kept": { "type": "integer", "minimum": 0 },
+        "in_use": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "config": {
+      "description": "From `runtee config --show`.",
+      "type": "object",
+      "required": [
+        "kind", "settings", "error_patterns", "pass_patterns", "user_file", "repo_file"
+      ],
+      "properties": {
+        "kind": { "const": "config" },
+        "settings": {
+          "type": "object",
+          "required": ["max_lines", "preset", "timeout", "kill_after", "log_dir"],
+          "properties": {
+            "max_lines": { "$ref": "#/$defs/setting" },
+            "preset": { "$ref": "#/$defs/setting" },
+            "timeout": { "$ref": "#/$defs/setting" },
+            "kill_after": { "$ref": "#/$defs/setting" },
+            "log_dir": { "$ref": "#/$defs/setting" }
+          }
+        },
+        "error_patterns": { "type": "array", "items": { "type": "string" } },
+        "pass_patterns": { "type": "array", "items": { "type": "string" } },
+        "user_file": { "type": ["string", "null"] },
+        "repo_file": { "type": ["string", "null"] }
+      }
+    },
+    "setting": {
+      "type": "object",
+      "required": ["value", "source"],
+      "properties": {
+        "value": { "type": ["integer", "number", "string", "null"] },
+        "source": { "enum": ["default", "user", "repo", "flag"] }
+      }
+    },
+    "error": {
+      "description": "runtee itself could not do its job. If the command ran, there is never an error object.",
+      "type": "object",
+      "required": ["kind", "exit_code", "error"],
+      "properties": {
+        "kind": { "const": "error" },
+        "exit_code": { "enum": [2, 3, 125] },
+        "error": {
+          "type": "object",
+          "required": ["code", "message"],
+          "properties": {
+            "code": { "enum": ["usage", "refused", "internal"] },
+            "message": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}
