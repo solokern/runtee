@@ -56,10 +56,10 @@ impl Parser for Pytest {
             }
         }
         match self.section {
-            Section::Noise => return Claim::Open,
+            Section::Noise => return Claim::Listen,
             Section::Failures => {
-                self.failure(line, sink);
-                return Claim::Open;
+                let is_known = self.failure(line, sink);
+                return if is_known { Claim::Open } else { Claim::Listen };
             }
             Section::Summary | Section::None => {}
         }
@@ -107,6 +107,11 @@ impl Pytest {
 
     /// `1 failed, 2 passed in 0.04s`, which ends the run.
     fn totals(&mut self, text: &str, sink: &mut Sink) -> bool {
+        // `0.04s`, or `62.04s (0:01:02)`. The end of the line is quicker to look at than all of it.
+        let is_time = |t: &str| t.ends_with(|c: char| c.is_ascii_digit());
+        if !text.ends_with(')') && !text.strip_suffix('s').is_some_and(is_time) {
+            return false;
+        }
         let Some((totals, time)) = text.rsplit_once(" in ") else {
             return false;
         };
@@ -128,7 +133,8 @@ impl Pytest {
         true
     }
 
-    fn failure(&mut self, line: &Line<'_>, sink: &mut Sink) {
+    /// False for a line that says nothing about the failure.
+    fn failure(&mut self, line: &Line<'_>, sink: &mut Sink) -> bool {
         if let Some(name) = title(line.text, '_') {
             self.close(sink);
             let name = ["setup of ", "teardown of ", "collecting "]
@@ -140,14 +146,17 @@ impl Pytest {
                 traceback: None,
             });
         } else if let Some(block) = &mut self.block {
-            block.line(line);
+            return block.line(line);
         } else if let Some((place, message)) = place(line.text) {
             // --tb=line
             let error = Diagnostic::new(Rank::Cause, message).at(Some(place));
             if self.nameless.len() < MAX_REMEMBERED {
                 self.nameless.push_back(error);
             }
+        } else {
+            return false;
         }
+        true
     }
 
     /// `FAILED test_cart.py::TestCart::test_size[2] - assert 2 == 3`
@@ -209,12 +218,13 @@ impl Pytest {
 }
 
 impl Block {
-    fn line(&mut self, line: &Line<'_>) {
+    /// False for a line that says nothing about the failure.
+    fn line(&mut self, line: &Line<'_>) -> bool {
         let text = line.text;
         if text == python::TITLE {
             self.start_over();
             self.traceback = Some(Traceback::default());
-            return;
+            return true;
         }
         // --tb=native
         if let Some(traceback) = &mut self.traceback {
@@ -222,7 +232,7 @@ impl Block {
                 explain(&mut self.error, text);
                 self.error.location = self.traceback.take().and_then(Traceback::into_place);
             }
-            return;
+            return true;
         }
         if text.starts_with("During handling of the above exception")
             || text.starts_with("The above exception was the direct cause")
@@ -238,7 +248,10 @@ impl Block {
             if self.error.location.is_none() || !place.is_foreign() {
                 self.error.location = Some(place);
             }
+        } else {
+            return false;
         }
+        true
     }
 
     fn start_over(&mut self) {

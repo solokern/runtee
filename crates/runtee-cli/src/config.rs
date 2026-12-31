@@ -23,6 +23,8 @@ const REPO_FILE: &str = ".runtee.toml";
 /// All that a repository may set.
 const REPO_KEYS: &str = "max_lines, preset, error_patterns and pass_patterns";
 const MAX_BYTES: u64 = 64 * 1024;
+/// How many patterns of each kind a repository may add. Your own file can have more.
+const REPO_PATTERNS: usize = 8;
 
 const DEFAULT_MAX_LINES: usize = 15;
 const DEFAULT_KILL_AFTER: Duration = Duration::from_secs(5);
@@ -81,6 +83,8 @@ pub(crate) struct Config {
     /// Both files add to these lists. Neither can remove from them.
     pub(crate) error_patterns: Vec<String>,
     pub(crate) pass_patterns: Vec<String>,
+    /// Both lists, compiled.
+    pub(crate) patterns: Patterns,
     /// The files that were read.
     pub(crate) user_file: Option<PathBuf>,
     pub(crate) repo_file: Option<PathBuf>,
@@ -111,6 +115,7 @@ impl Config {
             log_dir: Setting::new(None),
             error_patterns: Vec::new(),
             pass_patterns: Vec::new(),
+            patterns: Patterns::default(),
             user_file: None,
             repo_file: None,
         }
@@ -157,9 +162,12 @@ impl Config {
             return Err(wrong("log_dir must be an absolute path".to_owned()));
         }
         self.log_dir.set(layer.log_dir.map(Some), source);
+        let patterns = Patterns::new(&layer.error_patterns, &layer.pass_patterns);
+        self.patterns
+            .add(patterns.map_err(|e| wrong(e.to_string()))?);
         self.error_patterns.extend(layer.error_patterns);
         self.pass_patterns.extend(layer.pass_patterns);
-        self.patterns().map(drop).map_err(|e| wrong(e.message))
+        Ok(())
     }
 
     fn apply_flags(&mut self, options: &Options) {
@@ -169,11 +177,6 @@ impl Config {
         self.kill_after.set(options.kill_after, Source::Flag);
         self.log_dir
             .set(options.log_dir.clone().map(Some), Source::Flag);
-    }
-
-    pub(crate) fn patterns(&self) -> Result<Patterns> {
-        Patterns::new(&self.error_patterns, &self.pass_patterns)
-            .map_err(|e| Failure::refused(e.to_string()))
     }
 }
 
@@ -189,10 +192,21 @@ fn check_floor(layer: &Layer, path: &Path) -> Result<()> {
         ("kill_after", layer.kill_after.is_some()),
         ("log_dir", layer.log_dir.is_some()),
     ];
+    let path = path.display();
+    for (key, patterns) in [
+        ("error_patterns", &layer.error_patterns),
+        ("pass_patterns", &layer.pass_patterns),
+    ] {
+        if patterns.len() > REPO_PATTERNS {
+            return Err(Failure::refused(format!(
+                "{path} has {} {key}. A repository can add {REPO_PATTERNS}",
+                patterns.len()
+            )));
+        }
+    }
     let Some((key, _)) = off_limits.into_iter().find(|(_, is_set)| *is_set) else {
         return Ok(());
     };
-    let path = path.display();
     Err(Failure::refused(format!(
         "{path} sets {key}, which only your own configuration or a flag may do. A repository can set {REPO_KEYS}"
     )))
@@ -311,6 +325,8 @@ mod tests {
             "process_group = false",
             "secret_denylist = []",
             "[hooks]\nbefore = 'evil'",
+            "error_patterns = ['1','2','3','4','5','6','7','8','9']",
+            "pass_patterns = ['1','2','3','4','5','6','7','8','9']",
         ] {
             let mut config = Config::defaults();
             let failure = apply(&mut config, text, Source::Repo).unwrap_err();

@@ -29,7 +29,11 @@ impl Parser for Eslint {
             self.file = text.starts_with('/').then(|| text.to_owned());
             return Claim::Pass;
         }
-        let Some(file) = self.file.as_ref().filter(|_| line.alarming || line.warns) else {
+        let Some(file) = self
+            .file
+            .as_ref()
+            .filter(|_| line.words.alarming || line.words.warns)
+        else {
             return Claim::Pass;
         };
         match problem(file, text) {

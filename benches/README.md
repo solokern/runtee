@@ -17,7 +17,7 @@ All but the last are real output, captured on macOS. Names of home, project and 
 
 ## Method
 
-- **Raw** is what an agent reads if it runs the command without a wrapper. **runtee** is the complete output of `runtee -- cat <log>` with the exit code of the original run.
+- **Raw** is what an agent reads if it runs the command without a wrapper. **runtee** is the complete output of `runtee -- sh -c 'cat <log>; exit <code>'` with the exit code of the original run.
 - **Tokens** are counted with `tiktoken` and `o200k_base`. Other models split text differently, but both columns change together. Without `tiktoken`, the script estimates and says so. The stress log is extrapolated from its first megabyte.
-- **Peak RSS** is the maximum resident size that `/usr/bin/time` reports for `runtee` and the `cat` it runs.
+- **Peak RSS** is the maximum resident size that `/usr/bin/time` reports for the same command, which is the largest of `runtee`, `sh` and `cat`.
 - **Overhead** is the time for `runtee -- /usr/bin/true` minus the time for `/usr/bin/true`.

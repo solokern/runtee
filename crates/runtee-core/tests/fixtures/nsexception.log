@@ -1,0 +1,11 @@
+2026-12-31 05:08:11.183 shop[58952:29905700] opening the cart
+*** Terminating app due to uncaught exception 'NSRangeException', reason: '*** -[NSConstantArray objectAtIndex:]: index 5 beyond bounds [0 .. 1]'
+*** First throw call stack:
+(
+	0   CoreFoundation                      0x000000018b82b1f0 __exceptionPreprocess + 176
+	1   libobjc.A.dylib                     0x000000018b2a691c objc_exception_throw + 88
+	2   CoreFoundation                      0x000000018b7d925c _CFCreateContainerURLForSecurityApplicationGroupIdentifier + 0
+	3   shop                                0x00000001000f88cc main + 148
+	4   dyld                                0x000000018b3344e4 start + 6992
+)
+libc++abi: terminating due to uncaught exception of type NSException

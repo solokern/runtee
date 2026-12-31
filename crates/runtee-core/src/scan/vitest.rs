@@ -84,7 +84,7 @@ impl Vitest {
                 self.block = None;
                 Some(Claim::Done)
             }
-            Block::Output => Some(Claim::Open),
+            Block::Output => Some(Claim::Listen),
             Block::Failure { error, lines, .. } => {
                 *lines += 1;
                 if text.starts_with('⎯') || text.starts_with("FAIL  ") || *lines > MAX_LINES {

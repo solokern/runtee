@@ -38,7 +38,9 @@ fn check(name: &str, runner: Runner, counts: &str, errors: &[&str]) {
         outcome: None,
         summary,
     };
-    assert_eq!(report.ok(), errors.is_empty(), "{name}");
+    let logged = |e: &&str| e.contains(" | CoreData: error: ");
+    let survived = totals.contains("/0/") && errors.iter().all(logged);
+    assert_eq!(report.ok(), survived || errors.is_empty(), "{name}");
 }
 
 #[test]
@@ -277,6 +279,34 @@ fn swift() {
 }
 
 #[test]
+fn core_data() {
+    let store = "addPersistentStoreWithType:configuration:URL:options:error: returned error";
+    let migration = format!(
+        " |  | CoreData: error: {store} NSCocoaErrorDomain (134140) | reason : Can't find or automatically infer mapping model for migration; Error Domain=NSCocoaErrorDomain Code=134190 \"(null)\" UserInfo={{entity=Item, property=name, reason=Source and destination attribute types are incompatible}}"
+    );
+    let corrupt = format!(
+        " |  | CoreData: error: {store} NSCocoaErrorDomain (259) | NSSQLiteErrorDomain : 26"
+    );
+    // The tests expect these errors and deal with them.
+    check(
+        "coredata_recovered",
+        Runner::Swift,
+        "3/0/0/0",
+        &[&migration, &corrupt],
+    );
+    let mut errors = read("coredata_fail").errors.into_iter();
+    let error = errors.next().unwrap();
+    assert_eq!(error.location.unwrap().line, Some(21));
+    let test = "StoreTests.testMigrationWithoutMapping";
+    assert_eq!(error.test.as_deref(), Some(test));
+    let want = "failed: caught error: \"Error Domain=NSCocoaErrorDomain Code=134140 \"Persistent store migration failed, missing mapping model.\"";
+    assert!(error.message.starts_with(want), "{}", error.message);
+    let want = "reason=Can't find or automatically infer mapping model for migration, ";
+    assert!(error.detail.first().unwrap().starts_with(want));
+    assert_eq!(errors.count(), 2);
+}
+
+#[test]
 fn everything_else() {
     check(
         "clang_make_fail",
@@ -306,6 +336,14 @@ fn everything_else() {
         Runner::Generic,
         "-/0",
         &["/work/js/crash.js:1 |  | TypeError: boom is not a function | "],
+    );
+    check(
+        "nsexception",
+        Runner::Generic,
+        "-/0",
+        &[
+            " |  | Terminating app due to uncaught exception 'NSRangeException', reason: '*** -[NSConstantArray objectAtIndex:]: index 5 beyond bounds [0 .. 1]' | ",
+        ],
     );
     check(
         "npm_missing",

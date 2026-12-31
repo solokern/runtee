@@ -53,4 +53,4 @@ pub use record::Record;
 pub use report::{Layout, Report};
 pub use runner::{Preset, Runner, UnknownPreset};
 pub use scan::{Diagnostic, Options, Rank, Summary, Tests, summarize};
-pub use text::clip;
+pub use text::{clip, clip_message};

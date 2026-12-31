@@ -5,7 +5,9 @@
 - Use: `runtee --timeout 600 -- cargo test`. Everything after `--` is one program with its arguments. No shell is involved.
 - Understands Cargo, rustc, Clippy, nextest, pytest, Jest, Vitest, Go, SwiftPM, xcodebuild, XCTest, Swift Testing, tsc, ESLint, and `file:line: error` output in general.
 - More detail without running the command again: `runtee inspect --max-lines 60 <log-path>`.
-- Machine-readable output: `runtee --json -- <cmd>`, described by `runtee --schema`.
+- Remove old logs: `runtee clean --older-than-hours 24`. It leaves logs of running commands and files of others alone.
+- Settings in effect and where they come from: `runtee config --show`. A repository's `.runtee.toml` cannot hide a failure, move logs or change time limits.
+- Machine-readable output: `runtee --json -- <cmd>`, described by `runtee --schema`. `inspect`, `clean` and `config` take `--json` too.
 - Exit codes of its own: 2 usage, 3 refused by a safety rule, 124 timeout, 125 internal error, 126 not executable, 127 not found, 128+N signal N.
 - Install: `brew install solokern/tap/runtee` or `cargo install runtee --locked`.
 - License: MIT or Apache-2.0.

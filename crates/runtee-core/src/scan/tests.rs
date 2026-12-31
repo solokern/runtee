@@ -31,10 +31,29 @@ fn excerpts_are_not_errors() {
 
 #[test]
 fn telling_words_in_any_case() {
-    assert_eq!(trouble("xx ERROR"), (true, false));
-    assert_eq!(trouble("Warning: a"), (false, true));
-    assert_eq!(trouble("éWARN: no such file"), (true, true));
-    assert_eq!(trouble("test cart::adds ... ok"), (false, false));
+    let read = |text: &str| {
+        let Words {
+            alarming,
+            rare,
+            warns,
+        } = Words::of(text);
+        (alarming, rare, warns)
+    };
+    assert_eq!(read("Warning: a"), (false, false, true));
+    assert_eq!(read("éWARN: no such file"), (true, true, true));
+    assert_eq!(read("test cart::adds ... ok"), (false, false, false));
+    for (words, is_rare) in [
+        (&["error", "fail"][..], false),
+        (&["err!", "exception", "elifecycle", "fatal", "panic"], true),
+        (&["permission denied", "not found", "no such"], true),
+        (&["segmentation", "undefined", "cannot", "traceback"], true),
+    ] {
+        for word in words {
+            for text in [(*word).to_owned(), format!("a {} b", word.to_uppercase())] {
+                assert_eq!(read(&text), (true, is_rare, false), "{text}");
+            }
+        }
+    }
 }
 
 #[test]
@@ -174,17 +193,55 @@ FAIL
 }
 
 #[test]
-fn patterns_come_first() {
-    let error = [r"^LINT (?<file>\S+):(?<line>\d+) (?<message>.+)$"];
-    let options = Options {
-        patterns: Patterns::new(&error, &[r"^error: 0 findings$"]).unwrap(),
-        ..Options::default()
-    };
-    let log = "LINT a.sql:3 no index\nerror: 0 findings\n";
-    let summary = summarize(log.as_bytes(), &options).unwrap();
-    assert_eq!(summary.errors.len(), 1);
-    assert_eq!(summary.errors[0].message, "no index");
-    assert_eq!(summary.pass_line.as_deref(), Some("error: 0 findings"));
+fn other_tools_also_start_with_error() {
+    // Each header looks like one from rustc, but the indented lines name places of their own.
+    for header in [
+        "error: compilation failed for target App",
+        "error[E0001]: looks like rustc",
+    ] {
+        let swift = "/work/Sources/App.swift:42:9: error: cannot convert 'Int' to 'String'";
+        let log = format!("{header}\n    {swift}\n    /work/a.c:3:4: error: no 'x'\n");
+        let summary = scan(&log);
+        let place = |i: usize| summary.errors[i].location.as_ref().map(ToString::to_string);
+        let of = |message: &str| {
+            let mut errors = summary.errors.iter();
+            errors.position(|e| e.message == message).unwrap()
+        };
+        let first = of("cannot convert 'Int' to 'String'");
+        assert_eq!(place(first).unwrap(), "/work/Sources/App.swift:42:9");
+        assert_eq!(place(of("no 'x'")).unwrap(), "/work/a.c:3:4");
+        assert_eq!(summary.errors.len(), 3, "{header}");
+    }
+}
+
+#[test]
+fn notes_of_rustc_stay_with_their_error() {
+    let log = "\
+error: linking with `cc` failed: exit status: 1
+  |
+  = note: \"cc\" \"-m64\"
+  = note: /work/x.c:3:4: error: undefined
+          collect2: error: ld returned 1 exit status
+
+";
+    assert_eq!(messages(log).len(), 1);
+}
+
+#[test]
+fn the_line_after_a_block_is_offered_to_everybody() {
+    let log = "\
+Undefined symbols for architecture arm64:
+  \"_gone\", referenced from:
+      _main in main.o
+/work/T.swift:7: error: -[S.T testA] : XCTAssertTrue failed
+TypeError: x is not a function
+    at f (/work/a.js:3:4)
+b.ts(1,7): error TS2322: bad
+";
+    let summary = scan(log);
+    let test = summary.errors.iter().find_map(|e| e.test.as_deref());
+    assert_eq!(test, Some("T.testA"));
+    assert!(messages(log).contains(&"TS2322: bad".to_owned()));
 }
 
 #[test]

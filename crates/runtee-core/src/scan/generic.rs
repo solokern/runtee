@@ -4,11 +4,13 @@
 #![forbid(unsafe_code)]
 
 use super::{
-    Claim, Diagnostic, Line, Parser, Rank, Sink, is_echo, is_excerpt, is_program_log,
+    Claim, Diagnostic, Line, Parser, Rank, Sink,
+    apple::{self, Dump},
+    is_echo, is_excerpt, is_program_log,
     python::{self, Traceback},
     stack,
 };
-use crate::{Location, Runner};
+use crate::{Location, Runner, text};
 
 #[derive(Default)]
 pub(super) struct Generic {
@@ -23,6 +25,10 @@ enum Block {
     Exception(Diagnostic),
     /// Below `Undefined symbols for architecture arm64:`.
     Linker,
+    /// Below `CoreData: error: x`.
+    Dump(Dump),
+    /// Below `*** Terminating app due to uncaught exception`.
+    Crash(Diagnostic),
 }
 
 impl Parser for Generic {
@@ -31,15 +37,24 @@ impl Parser for Generic {
     }
 
     fn line(&mut self, line: &Line<'_>, sink: &mut Sink) -> Claim {
-        if let Some(claim) = self.continue_block(line, sink) {
-            return claim;
+        if self.block.is_some() {
+            return self.continue_block(line, sink).unwrap_or(Claim::Over);
         }
         self.watch_for_crash(line);
-        if line.warns && is_warning(line.text) {
+        if line.words.warns && is_warning(line.text) {
             sink.warn(line.text);
             return Claim::Done;
         }
-        if !line.alarming || is_excerpt(line.text) || is_program_log(line.text) {
+        if !line.words.alarming || is_excerpt(line.text) {
+            return Claim::Pass;
+        }
+        if line.words.rare
+            && let Some(error) = apple::crash(line.text)
+        {
+            self.block = Some(Block::Crash(error));
+            return Claim::Open;
+        }
+        if is_program_log(line.text) {
             return Claim::Pass;
         }
         self.header(line, sink)
@@ -51,7 +66,7 @@ impl Parser for Generic {
 }
 
 impl Generic {
-    /// `None` if nothing is open, or if the line starts something new.
+    /// `None` if the line starts something new.
     fn continue_block(&mut self, line: &Line<'_>, sink: &mut Sink) -> Option<Claim> {
         let text = line.text;
         match self.block.as_mut()? {
@@ -84,6 +99,17 @@ impl Generic {
                     return Some(Claim::Open);
                 }
             }
+            Block::Dump(dump) => {
+                if dump.takes(line) {
+                    return Some(Claim::Open);
+                }
+            }
+            Block::Crash(error) => {
+                if !apple::ends_crash(text) {
+                    error.add_detail(text);
+                    return Some(Claim::Open);
+                }
+            }
         }
         self.close(sink);
         None
@@ -100,6 +126,10 @@ impl Generic {
             return Claim::Open;
         }
         if let Some(error) = compiler(text) {
+            if error.rank == Rank::Logged {
+                self.block = Some(Block::Dump(Dump::logged(error)));
+                return Claim::Open;
+            }
             sink.report(error);
             return Claim::Done;
         }
@@ -109,10 +139,18 @@ impl Generic {
             self.block = Some(Block::Exception(error));
             return Claim::Open;
         }
-        let Some(error) = package_manager(text).or_else(|| loose(text)) else {
+        if let Some(error) = package_manager(text) {
+            sink.report(error);
+            return Claim::Done;
+        }
+        let Some(error) = loose(text, line.words.rare) else {
             return Claim::Pass;
         };
-        sink.report(error);
+        if line.excused {
+            sink.excuse(&error);
+        } else {
+            sink.report(error);
+        }
         Claim::Done
     }
 
@@ -131,7 +169,8 @@ impl Generic {
 
     fn close(&mut self, sink: &mut Sink) {
         match self.block.take() {
-            Some(Block::Exception(error)) => sink.report(error),
+            Some(Block::Exception(error) | Block::Crash(error)) => sink.report(error),
+            Some(Block::Dump(dump)) => sink.report(dump.into_error()),
             Some(Block::Traceback(_) | Block::Linker) | None => {}
         }
     }
@@ -139,6 +178,9 @@ impl Generic {
 
 /// `main.c:2:7: error: text`, `Cart.cs(3,5): error CS1002: text`, `clang: error: text`.
 fn compiler(text: &str) -> Option<Diagnostic> {
+    if !text.contains(':') {
+        return None;
+    }
     let marks = [": fatal error: ", ": error: ", ": error "];
     let (place, message) = marks.iter().find_map(|mark| text.split_once(mark))?;
     if let Some(location) = Location::parse(place) {
@@ -147,17 +189,28 @@ fn compiler(text: &str) -> Option<Diagnostic> {
     let is_tool = !place.contains(' ') && !place.is_empty();
     let rank = if is_echo(message) {
         Rank::Echo
+    } else if apple::is_framework(place) {
+        Rank::Logged
     } else {
         Rank::Named
     };
     is_tool.then(|| Diagnostic::new(rank, text))
 }
 
+/// The line is an error of its own, whatever the one above it was about.
+pub(super) fn names_a_place(line: &Line<'_>) -> bool {
+    // `= note: ld: error: ...` belongs to rustc.
+    line.words.alarming
+        && !line.text.starts_with("= ")
+        && compiler(line.text).is_some_and(|error| error.location.is_some())
+}
+
 /// `TypeError: x is not a function`, `java.lang.IllegalStateException: x`
 fn is_exception(text: &str) -> bool {
-    text.split_once(": ").is_some_and(|(head, _)| {
-        !head.contains(' ') && (head.ends_with("Error") || head.ends_with("Exception"))
-    })
+    text.contains(':')
+        && text.split_once(": ").is_some_and(|(head, _)| {
+            !head.contains(' ') && (head.ends_with("Error") || head.ends_with("Exception"))
+        })
 }
 
 fn is_warning(text: &str) -> bool {
@@ -200,7 +253,7 @@ fn package_manager(text: &str) -> Option<Diagnostic> {
 }
 
 /// No known format, but it starts like an error or holds a phrase that is hard to misread.
-fn loose(text: &str) -> Option<Diagnostic> {
+fn loose(text: &str, is_rare: bool) -> Option<Diagnostic> {
     const STARTS: [&str; 7] = [
         "error:",
         "error ",
@@ -221,12 +274,18 @@ fn loose(text: &str) -> Option<Diagnostic> {
     if is_echo(text) {
         return Some(Diagnostic::new(Rank::Echo, text));
     }
-    let start: String = text.chars().take(400).collect();
-    let start = start.to_ascii_lowercase();
-    let is_marked = text.starts_with(['✖', '✗', '❌', '×']) && start.contains("failed");
-    let found = is_marked
-        || STARTS.iter().any(|s| start.starts_with(s))
-        || PHRASES.iter().any(|p| start.contains(p));
+    let starts = |start: &&str| {
+        let head = text.as_bytes().get(..start.len());
+        head.is_some_and(|h| h.eq_ignore_ascii_case(start.as_bytes()))
+    };
+    let holds = |phrases: &[&str]| {
+        let text = text::start(text, 400).to_ascii_lowercase();
+        phrases.iter().any(|p| text.contains(p))
+    };
+    let is_marked = text.starts_with(['✖', '✗', '❌', '×']);
+    let found = STARTS.iter().any(starts)
+        || (is_marked && holds(&["failed"]))
+        || (is_rare && holds(&PHRASES));
     found.then(|| Diagnostic::new(Rank::Loose, text))
 }
 
@@ -263,6 +322,17 @@ mod tests {
     }
 
     #[test]
+    fn exceptions() {
+        for text in [
+            "TypeError: x is not a function",
+            "java.lang.IllegalStateException: x",
+            "ActiveRecord::StatementError: x",
+        ] {
+            assert!(is_exception(text), "{text}");
+        }
+    }
+
+    #[test]
     fn harmless_lines() {
         for text in [
             "0 errors",
@@ -270,7 +340,7 @@ mod tests {
             "✔ no failed checks",
             "errors.rs",
         ] {
-            assert!(loose(text).is_none(), "{text}");
+            assert!(loose(text, true).is_none(), "{text}");
             assert!(!is_exception(text), "{text}");
         }
     }

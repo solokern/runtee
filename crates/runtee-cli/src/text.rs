@@ -3,11 +3,14 @@
 #![forbid(unsafe_code)]
 
 use crate::{commands::View, config::Config};
-use runtee_core::{Cleaned, Diagnostic, Outcome, Report, clip};
+use runtee_core::{Cleaned, Diagnostic, Outcome, Report, clip, clip_message};
 use std::{fmt::Write, path::Path, time::Duration};
 
-/// Characters per line of quoted log text.
+/// Characters per line of quoted log text. The place and the test have limits of their own, so that
+/// long names never cost a part of the message.
 const WIDTH: usize = 200;
+const PLACE_WIDTH: usize = 160;
+const TEST_WIDTH: usize = 100;
 
 pub(crate) fn report(view: &View, max_lines: usize) -> String {
     let body = body(view, max_lines);
@@ -86,7 +89,7 @@ fn body(view: &View, max_lines: usize) -> Vec<String> {
     for (i, error) in summary.errors.iter().take(layout.errors).enumerate() {
         lines.push(error_line(error, &view.base));
         if i < layout.detailed && !error.detail.is_empty() {
-            let detail = clip(&error.detail.join(" | "), WIDTH);
+            let detail = clip_message(&error.detail.join(" | "), WIDTH);
             lines.push(format!("    {detail}"));
         }
     }
@@ -97,10 +100,10 @@ fn body(view: &View, max_lines: usize) -> Vec<String> {
     }
     if report.ok() {
         // Something to go by if the log has no test totals.
-        let said = summary.pass_line.as_ref();
+        let said = summary.pass_line.as_ref().filter(|_| layout.pass_line);
         let last = summary.tail.last().filter(|_| layout.tail > 0);
-        let said = said.filter(|_| layout.notes + 2 < max_lines).or(last);
-        lines.extend(said.map(|line| format!("last: {}", clip(line, WIDTH))));
+        let line = said.or(last);
+        lines.extend(line.map(|line| format!("last: {}", clip(line, WIDTH))));
         return lines;
     }
     if layout.tail_title {
@@ -121,16 +124,27 @@ fn body(view: &View, max_lines: usize) -> Vec<String> {
 fn error_line(error: &Diagnostic, base: &str) -> String {
     let place = error.location.as_ref().map(|l| l.relative_to(base));
     let parts = [
-        place.map(|p| p.to_string()),
-        error.test.clone(),
-        Some(error.message.clone()),
+        place.map(|p| clip_start(&p.to_string(), PLACE_WIDTH)),
+        error.test.as_ref().map(|t| clip(t, TEST_WIDTH)),
+        Some(clip_message(&error.message, WIDTH)),
     ];
     let parts: Vec<_> = parts.into_iter().flatten().collect();
-    let mut line = clip(&parts.join(": "), WIDTH);
+    let mut line = parts.join(": ");
     if error.count > 1 {
         let _ = write!(line, " (x{})", error.count);
     }
     line
+}
+
+/// The end of a place has the file name and the line.
+fn clip_start(text: &str, max: usize) -> String {
+    let text = clip(text, usize::MAX);
+    let Some(extra) = text.chars().count().checked_sub(max).filter(|n| *n > 0) else {
+        return text;
+    };
+    std::iter::once('…')
+        .chain(text.chars().skip(extra + 1))
+        .collect()
 }
 
 pub(crate) fn cleaned(done: Cleaned) -> String {
@@ -240,5 +254,11 @@ mod tests {
         assert_eq!(size(104_857_600), "100.0 MB");
         assert_eq!(elapsed(Duration::from_millis(1240)), "1.2s");
         assert_eq!(elapsed(Duration::from_secs(192)), "3m12s");
+    }
+
+    #[test]
+    fn a_long_place_keeps_its_end() {
+        assert_eq!(clip_start("a/b.rs:1", 8), "a/b.rs:1");
+        assert_eq!(clip_start("aé/b.rs:1", 8), "…/b.rs:1");
     }
 }

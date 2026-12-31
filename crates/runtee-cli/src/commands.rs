@@ -4,12 +4,12 @@
 
 use crate::{
     args::{Clean, Inspect, Options, Run},
-    config::Config,
+    config::{Config, Source},
     exit::Result,
     json, output, text,
 };
 use runtee_core::{
-    LogDir, LogFile, Record, Report, RunSpec, Runner, Snapshot, clip, open_log, summarize,
+    LogDir, LogFile, Preset, Record, Report, RunSpec, Runner, Snapshot, clip, open_log, summarize,
 };
 use std::{
     env,
@@ -98,11 +98,16 @@ fn view(
     record: Option<Record>,
 ) -> io::Result<View> {
     let log_bytes = log.size();
-    // The patterns were compiled once already, when the configuration was checked.
+    let hint = record.as_ref().and_then(|r| r.hint);
+    let (preset, hint) = match (config.preset.value, config.preset.source) {
+        // The wrong preset would hide failures, so one from a repository is only a hint.
+        (Preset::Only(runner), Source::Repo) => (Preset::Auto, Some(runner)),
+        (preset, _) => (preset, hint),
+    };
     let options = runtee_core::Options {
-        preset: config.preset.value,
-        hint: record.as_ref().and_then(|r| r.hint),
-        patterns: config.patterns().unwrap_or_default(),
+        preset,
+        hint,
+        patterns: config.patterns.clone(),
     };
     let summary = summarize(log, &options)?;
     let outcome = record.as_ref().map(|r| r.outcome);

@@ -84,11 +84,17 @@ impl Partial {
     }
 }
 
-/// The readable text of a line: no escape sequences, no control characters except tabs.
+/// The readable text of a line: no escape sequences, no control characters except tabs, and no
+/// marks that reorder text on screen.
 pub(crate) fn plain(bytes: &[u8]) -> Cow<'_, str> {
     let clean = !bytes.iter().any(|b| b.is_ascii_control() && *b != b'\t');
+    // All others that are not shown start with one of these bytes.
+    let suspicious = |text: &str| {
+        text.bytes().any(|b| matches!(b, 0xc2 | 0xe2))
+            && text.chars().any(|c| !is_shown(c) && c != '\t')
+    };
     match (clean, std::str::from_utf8(bytes)) {
-        (true, Ok(text)) => Cow::Borrowed(text),
+        (true, Ok(text)) if !suspicious(text) => Cow::Borrowed(text),
         _ => Cow::Owned(strip(&String::from_utf8_lossy(bytes))),
     }
 }
@@ -100,8 +106,8 @@ fn strip(text: &str) -> String {
         match c {
             '\x1b' => skip_escape(&mut chars),
             '\t' => out.push(c),
-            c if c.is_control() => {}
-            c => out.push(c),
+            c if is_shown(c) => out.push(c),
+            _ => {}
         }
     }
     out
@@ -127,6 +133,15 @@ fn skip_escape(chars: &mut std::str::Chars<'_>) {
         }
         _ => {}
     }
+}
+
+/// The first `max` characters, or all of them.
+pub(crate) fn start(text: &str, max: usize) -> &str {
+    if text.len() <= max {
+        return text;
+    }
+    let end = text.char_indices().nth(max).map(|(end, _)| end);
+    end.and_then(|end| text.get(..end)).unwrap_or(text)
 }
 
 /// Makes log text safe and short enough to quote.
@@ -157,6 +172,27 @@ pub fn clip(text: &str, max: usize) -> String {
     out
 }
 
+/// Like [`clip`], but a cut never loses the reason of an `NSError`: `... UserInfo={..., reason=...}`
+/// puts long paths first, so the middle goes instead.
+///
+/// ```
+/// let error = "Error Domain=A Code=1 UserInfo={sourceURL=file:///a/long/path, reason=No model}";
+/// assert_eq!(runtee_core::clip_message(error, 34), "Error Domain=A C… reason=No model}");
+/// ```
+#[must_use]
+pub fn clip_message(text: &str, max: usize) -> String {
+    const KEY: &str = "reason=";
+    if text.chars().nth(max).is_some()
+        && let Some((before, reason)) = text.split_once(KEY)
+        && before.chars().nth(max / 2).is_some()
+    {
+        let start = clip(before, max / 2);
+        let rest = clip(&format!("{KEY}{reason}"), max - max / 2 - 1);
+        return format!("{start} {rest}");
+    }
+    clip(text, max)
+}
+
 fn is_shown(c: char) -> bool {
     !c.is_control() && !matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
@@ -174,6 +210,18 @@ mod tests {
         .unwrap();
         assert_eq!(usize::try_from(count).unwrap(), out.len());
         out
+    }
+
+    #[test]
+    fn starts() {
+        for (text, expected) in [
+            ("abc", "abc"),
+            ("abcd", "abc"),
+            ("äöü", "äöü"),
+            ("äöüß", "äöü"),
+        ] {
+            assert_eq!(start(text, 3), expected);
+        }
     }
 
     #[test]
@@ -211,6 +259,32 @@ mod tests {
         assert_eq!(plain(b"x\x1b"), "x");
         assert_eq!(plain(b"x\x1b[12"), "x");
         assert!(matches!(plain(b"plain\ttext"), Cow::Borrowed(_)));
+        assert!(matches!(plain("✔ “café”".as_bytes()), Cow::Borrowed(_)));
+    }
+
+    #[test]
+    fn marks_that_deceive_a_reader_are_removed() {
+        for mark in ('\u{80}'..='\u{9f}')
+            .chain('\u{202a}'..='\u{202e}')
+            .chain('\u{2066}'..='\u{2069}')
+        {
+            assert_eq!(plain(format!("a{mark}b").as_bytes()), "ab", "{mark:?}");
+        }
+    }
+
+    #[test]
+    fn a_reason_survives_a_cut() {
+        let error = format!(
+            "Error Domain=A UserInfo={{a={}, reason=why}}",
+            "x".repeat(300)
+        );
+        let short = clip_message(&error, 100);
+        assert!(short.starts_with("Error Domain=A ") && short.ends_with("… reason=why}"));
+        assert!(short.chars().count() <= 100);
+        let late = format!("{error}{}", "y".repeat(300));
+        assert_eq!(clip_message(&late, 100).chars().count(), 100);
+        assert_eq!(clip_message(&"x".repeat(9), 5), "xxxx…");
+        assert_eq!(clip_message("a reason=b", 50), "a reason=b");
     }
 
     #[test]

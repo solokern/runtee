@@ -3,7 +3,10 @@
 #![forbid(unsafe_code)]
 
 use super::tally::Tests;
-use crate::{Location, Runner, text::clip};
+use crate::{
+    Location, Runner,
+    text::{clip, clip_message},
+};
 use std::{
     collections::{HashMap, HashSet},
     hash::{DefaultHasher, Hash, Hasher},
@@ -14,7 +17,7 @@ const MAX_KEPT: usize = 100;
 /// Size of each set of hashes that tells errors, tests and warnings apart beyond that.
 const MAX_COUNTED: usize = 5_000;
 const MAX_DETAIL: usize = 4;
-const MAX_CHARS: usize = 300;
+const MAX_CHARS: usize = 500;
 
 /// How much an error explains. Lower comes first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -23,6 +26,11 @@ pub enum Rank {
     Cause,
     /// A failed test without a reason, or an error without a place.
     Named,
+    /// A line that matches an error pattern from a configuration file.
+    Custom,
+    /// What a framework logged while the program ran, such as `CoreData: error: x`. The program may
+    /// have dealt with it.
+    Logged,
     /// A line that merely looks like an error.
     Loose,
     /// Says only that something before it failed.
@@ -72,7 +80,7 @@ impl Diagnostic {
 
     pub(super) fn add_detail(&mut self, text: &str) {
         if self.detail.len() < MAX_DETAIL && !text.trim().is_empty() {
-            self.detail.push(clip(text, MAX_CHARS));
+            self.detail.push(clip_message(text, MAX_CHARS));
         }
     }
 
@@ -130,6 +138,10 @@ struct Kept {
 pub(super) struct Sink {
     /// Whose finds these are. Set before a parser is asked.
     pub(super) runner: Runner,
+    /// See [`Summary::evidence`](super::Summary::evidence).
+    pub(super) evidence: Option<Rank>,
+    /// See [`Summary::excused`](super::Summary::excused).
+    pub(super) excused: u64,
     errors: Vec<Kept>,
     /// Keys of errors that found no room.
     dropped: HashSet<u64>,
@@ -145,7 +157,10 @@ pub(super) struct Sink {
 
 impl Sink {
     pub(super) fn report(&mut self, mut error: Diagnostic) {
-        error.message = clip(&error.message, MAX_CHARS);
+        if error.rank != Rank::Custom {
+            self.suspect(error.rank);
+        }
+        error.message = clip_message(&error.message, MAX_CHARS);
         error.test = error.test.map(|t| clip(&t, MAX_CHARS));
         if let (Some(test), false) = (&error.test, error.is_bare()) {
             let room = MAX_COUNTED.saturating_sub(self.explained.len());
@@ -171,6 +186,17 @@ impl Sink {
         }
         let runner = self.runner;
         self.errors.push(Kept { key, runner, error });
+    }
+
+    /// Notes a sign of failure without quoting it.
+    pub(super) fn suspect(&mut self, rank: Rank) {
+        self.evidence = Some(self.evidence.map_or(rank, |known| known.min(rank)));
+    }
+
+    /// Leaves out an error because a pass pattern says so. That does not make it go away.
+    pub(super) fn excuse(&mut self, error: &Diagnostic) {
+        self.suspect(error.rank);
+        self.excused += 1;
     }
 
     /// Remembers just enough of an error to count it once.

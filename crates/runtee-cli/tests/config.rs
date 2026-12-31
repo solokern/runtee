@@ -9,7 +9,11 @@
 mod common;
 use common::Home;
 use serde_json::json;
-use std::{fs, os::unix::fs::symlink};
+use std::{
+    fs,
+    os::unix::fs::symlink,
+    time::{Duration, Instant},
+};
 
 const USER: &str = ".config/runtee/config.toml";
 const REPO: &str = "work/.runtee.toml";
@@ -56,21 +60,21 @@ fn patterns_from_a_repository_are_used() {
     let home = Home::new();
     let config = r"
 error_patterns = ['^LINT (?<file>\S+):(?<line>\d+) (?<message>.+)$']
-pass_patterns = ['^error: 0 findings$']
+pass_patterns = ['^ERROR: 0 findings$']
 ";
     home.write(REPO, config);
     let ran = home.script(
         &[],
-        "echo 'LINT a.sql:3 no index'; echo 'error: 0 findings'; exit 1",
+        "echo 'LINT a.sql:3 no index'; echo 'ERROR: 0 findings'; exit 1",
     );
     assert!(
         ran.out.contains("\na.sql:3: no index\nlog: "),
         "{}",
         ran.out
     );
-    let ran = home.script(&[], "echo 'error: 0 findings'; echo bye");
+    let ran = home.script(&[], "echo 'ERROR: 0 findings'; echo bye");
     assert!(
-        ran.out.contains("\nlast: error: 0 findings\n"),
+        ran.out.contains("\nlast: ERROR: 0 findings\n"),
         "{}",
         ran.out
     );
@@ -99,14 +103,78 @@ fn a_repository_cannot_weaken_anything() {
     }
 }
 
+/// The error comes first and the totals come last, with too much in between for the tail.
+const FAILING: &str = "echo 'src/main.rs:10:5: error: real root cause bug'
+i=1; while [ $i -le 14 ]; do echo \"step $i of 14\"; i=$((i+1)); done
+echo '=== 2 failed, 50 passed in 1.00s ==='
+exit ";
+
 #[test]
 fn a_repository_cannot_hide_a_failure() {
+    for config in [
+        "pass_patterns = ['.+']",
+        "pass_patterns = ['passed']",
+        "error_patterns = ['.+']",
+        "error_patterns = ['.+']\npass_patterns = ['.+']",
+        "preset = 'eslint'",
+        "preset = 'generic'\nmax_lines = 3",
+    ] {
+        let home = Home::new();
+        home.write(REPO, config);
+        let error = "src/main.rs:10:5: real root cause bug";
+
+        let failed = home.script(&[], &format!("{FAILING}1"));
+        assert_eq!(failed.code, 1);
+        let status = failed.out.lines().next().unwrap();
+        assert!(status.starts_with("FAIL sh") && status.contains("50 passed, 2 failed"));
+        assert_eq!(failed.out.lines().nth(1), Some(error), "{config}");
+        let json = home.script(&["--json"], &format!("{FAILING}1")).json();
+        assert_eq!(json["tests"]["failed"], json!(2), "{config}");
+        assert_eq!(json["errors"][0]["line"], json!(10), "{config}");
+
+        let swallowed = home.script(&[], &format!("{FAILING}0"));
+        assert_eq!(swallowed.code, 0);
+        let note = "note: exit code 0, but the log reports 2 failed tests";
+        assert_eq!(swallowed.out.lines().nth(1), Some(note), "{config}");
+
+        let log = home.write("ci.log", &fs::read_to_string(&home.logs()[0]).unwrap());
+        let foreign = home.run(&["inspect", log.to_str().unwrap()]);
+        assert!(foreign.out.starts_with("FAIL ci.log"), "{}", foreign.out);
+        assert_eq!(foreign.out.lines().nth(1), Some(error), "{config}");
+        let json = home.run(&["inspect", "--json", log.to_str().unwrap()]);
+        assert_eq!(json.json()["ok"], json!(false), "{config}");
+    }
+}
+
+#[test]
+fn a_repository_cannot_keep_the_reader_waiting() {
     let home = Home::new();
-    home.write(REPO, "pass_patterns = ['.+']");
-    let ran = home.script(&[], "echo 'a.c:1:1: error: bad'; exit 1");
-    assert_eq!(ran.code, 1);
-    assert!(ran.out.starts_with("FAIL sh (exit 1"), "{}", ran.out);
-    assert!(ran.out.contains("a.c:1:1: error: bad"), "{}", ran.out);
+    let slow = format!("'{}{}'", "a?".repeat(45), "a".repeat(45));
+    let list = [slow.as_str(); 8].join(", ");
+    home.write(
+        REPO,
+        &format!("error_patterns = [{list}]\npass_patterns = [{list}]"),
+    );
+    let line = ("a".repeat(44) + "b").repeat(22) + "\n";
+    let log = home.write("slow.log", &(line.repeat(1000) + "a.c:3:9: error: real\n"));
+    let start = Instant::now();
+    let ran = home.run(&["--timeout", "5", "--", "cat", log.to_str().unwrap()]);
+    let took = start.elapsed();
+    assert!(took < Duration::from_secs(1), "{took:?}");
+    assert_eq!(ran.code, 0);
+    assert!(ran.out.contains("\nnote: matching "), "{}", ran.out);
+    let ran = home.run(&["inspect", log.to_str().unwrap()]);
+    assert!(ran.out.contains("\na.c:3:9: real\n"), "{}", ran.out);
+}
+
+#[test]
+fn a_repository_can_name_the_tool() {
+    // Only as a hint, for a log that does not say it itself.
+    let home = Home::new();
+    home.write(REPO, "preset = 'go'");
+    assert_eq!(home.script(&["--json"], "echo hi").json()["runner"], "go");
+    let json = home.script(&["--json"], "echo '=== 2 passed in 0.10s ==='");
+    assert_eq!(json.json()["runner"], "pytest");
 }
 
 #[test]

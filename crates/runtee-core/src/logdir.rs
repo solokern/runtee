@@ -48,7 +48,7 @@ impl LogDir {
         if !folder.is_private()? {
             folder.set_private()?;
         }
-        Ok(folder)
+        Ok(folder.dir)
     }
 
     /// Opens a folder that the user picked, and creates it if it is missing.
@@ -60,12 +60,12 @@ impl LogDir {
     pub fn open(path: &Path) -> Result<Self> {
         let folder = Self::prepare(path)?;
         if !folder.is_private()? {
-            let shown = folder.path.display();
+            let shown = folder.dir.path.display();
             return Err(Error::refused(format!(
                 "other users can enter the log folder {shown}. Run chmod 700 on it, or pick another"
             )));
         }
-        Ok(folder)
+        Ok(folder.dir)
     }
 
     /// Where the folder is.
@@ -74,44 +74,29 @@ impl LogDir {
         &self.path
     }
 
-    fn prepare(path: &Path) -> Result<Self> {
+    fn prepare(path: &Path) -> Result<OpenDir> {
         let shown = path.display();
         let path = absolute(path).map_err(Error::io(format!("find {shown}")))?;
-        if guard::is_secret_path(&path) {
+        // A folder above it may be a link. Find out where that leads before anything is created.
+        let existing = path.ancestors().find_map(|p| fs::canonicalize(p).ok());
+        if guard::is_secret_path(&path) || existing.is_some_and(|p| guard::is_secret_path(&p)) {
             return Err(Error::refused(format!("{shown} is a place for secrets")));
         }
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)
                 .map_err(Error::io(format!("create {}", parent.display())))?;
         }
-        let folder = Self { path };
-        match DirBuilder::new().mode(FOLDER_MODE).create(&folder.path) {
-            // The umask may have taken away more than it should.
-            Ok(()) => folder.set_private()?,
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
+        let is_new = match DirBuilder::new().mode(FOLDER_MODE).create(&path) {
+            Ok(()) => true,
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => false,
             Err(e) => return Err(Error::io(format!("create the log folder {shown}"))(e)),
-        }
-        let meta = folder.examine()?;
-        if !meta.is_dir() || meta.uid() != sys::user_id() {
-            let why = format!("{shown} is a link, or not a folder of this user");
-            return Err(Error::refused(why));
+        };
+        let folder = OpenDir::open(Self { path })?;
+        // The umask may have taken away more than it should.
+        if is_new && folder.examine()?.mode() & 0o777 != FOLDER_MODE {
+            folder.set_private()?;
         }
         Ok(folder)
-    }
-
-    fn examine(&self) -> Result<fs::Metadata> {
-        let shown = self.path.display();
-        fs::symlink_metadata(&self.path).map_err(Error::io(format!("examine {shown}")))
-    }
-
-    fn is_private(&self) -> Result<bool> {
-        Ok(self.examine()?.mode() & OTHERS == 0)
-    }
-
-    fn set_private(&self) -> Result<()> {
-        let shown = self.path.display();
-        fs::set_permissions(&self.path, Permissions::from_mode(FOLDER_MODE))
-            .map_err(Error::io(format!("make {shown} private")))
     }
 
     /// Creates an empty log with a new name.
@@ -143,6 +128,54 @@ impl LogDir {
             }
         }
         Err(context()(io::ErrorKind::AlreadyExists.into()))
+    }
+}
+
+/// The folder behind an open handle, so that it cannot be exchanged between a check and a change.
+struct OpenDir {
+    dir: LogDir,
+    handle: File,
+}
+
+impl OpenDir {
+    /// Refuses links, files, and folders of other users.
+    fn open(dir: LogDir) -> Result<Self> {
+        let shown = dir.path.display();
+        let not_ours =
+            || Error::refused(format!("{shown} is a link, or not a folder of this user"));
+        let opened = OpenOptions::new()
+            .read(true)
+            .custom_flags(guard::NO_SURPRISES | libc::O_DIRECTORY)
+            .open(&dir.path);
+        let handle = opened.map_err(|e| match e.raw_os_error() {
+            Some(libc::ELOOP | libc::ENOTDIR) => not_ours(),
+            _ => Error::io(format!("open the log folder {shown}"))(e),
+        })?;
+        let folder = Self { dir, handle };
+        if folder.examine()?.uid() != sys::user_id() {
+            return Err(Error::refused(format!(
+                "{} belongs to another user",
+                folder.dir.path.display()
+            )));
+        }
+        Ok(folder)
+    }
+
+    fn examine(&self) -> Result<fs::Metadata> {
+        let shown = self.dir.path.display();
+        let meta = self.handle.metadata();
+        meta.map_err(Error::io(format!("examine {shown}")))
+    }
+
+    fn is_private(&self) -> Result<bool> {
+        Ok(self.examine()?.mode() & OTHERS == 0)
+    }
+
+    fn set_private(&self) -> Result<()> {
+        let shown = self.dir.path.display();
+        let mode = Permissions::from_mode(FOLDER_MODE);
+        let set = self.handle.set_permissions(mode);
+        set.map_err(Error::io(format!("make {shown} private")))
     }
 }
 
@@ -371,6 +404,19 @@ mod tests {
         let secret = path.join(".ssh");
         assert!(matches!(LogDir::open(&secret), Err(Error::Refused(_))));
         assert!(!secret.exists());
+        let file = path.join("file");
+        fs::write(&file, "x").unwrap();
+        assert!(matches!(LogDir::open(&file), Err(Error::Refused(_))));
+
+        // The path looks harmless, but goes through a link into a place for secrets.
+        fs::create_dir(&secret).unwrap();
+        let innocent = path.join("cache");
+        std::os::unix::fs::symlink(&secret, &innocent).unwrap();
+        for below in ["logs", "a/b/logs"] {
+            let refused = LogDir::open(&innocent.join(below));
+            assert!(matches!(refused, Err(Error::Refused(_))), "{below}");
+        }
+        assert_eq!(fs::read_dir(&secret).unwrap().count(), 0);
         fs::remove_dir_all(&path).unwrap();
     }
 }

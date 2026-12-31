@@ -153,6 +153,21 @@ fn documents_quote_the_real_output() {
     let help = home.run(&["--help"]).out;
     assert!(help.lines().count() <= 30 && help.lines().all(|l| l.len() <= 100));
     assert_eq!(home.run(&[]).out, help);
+    // What each command takes besides the options of a run.
+    for (command, flags) in [
+        ("clean", &["--older-than-hours", "--log-dir", "--json"][..]),
+        ("config", &["--show", "--json"]),
+        ("inspect", &["--json", "--max-lines", "--preset"]),
+    ] {
+        for text in [&help, &readme] {
+            let start = format!("runtee {command} ");
+            let line = text.lines().find(|l| l.trim_start().starts_with(&start));
+            let line = line.unwrap();
+            assert!(flags.iter().all(|f| line.contains(f)), "{line}");
+        }
+        let llms = fs::read_to_string(root("llms.txt")).unwrap();
+        assert!(llms.contains(&format!("runtee {command} ")), "{command}");
+    }
     for flag in [
         "--max-lines",
         "--preset",

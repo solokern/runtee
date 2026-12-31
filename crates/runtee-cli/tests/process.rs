@@ -66,6 +66,22 @@ fn what_ignores_term_is_killed() {
 }
 
 #[test]
+fn no_grace_period_means_kill_at_once() {
+    let home = Home::new();
+    let list = home.0.join("pids");
+    let script = format!(
+        "trap '' TERM; /bin/sh -c 'trap \"\" TERM; echo $$ > {0}; while :; do sleep 1; done' & \
+         while :; do sleep 1; done",
+        list.display()
+    );
+    let start = Instant::now();
+    let ran = home.script(&["--timeout=0.5", "--kill-after=0"], &script);
+    assert_eq!(ran.code, 124);
+    assert!(start.elapsed() < Duration::from_secs(3));
+    assert!(!is_alive(&wait_for_lines(&list, 1)[0]));
+}
+
+#[test]
 fn a_stopped_command_still_ends() {
     let home = Home::new();
     let list = home.0.join("pids");

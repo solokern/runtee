@@ -81,11 +81,11 @@ for log in benches/logs/*.log "$out/stress-1M-lines.log"; do
     raw_tokens=$(tokens "$log") about=''
     [ "$raw" -le 5000000 ] || about='~'
     short_tokens=$(tokens "$out/summary")
-    # shellcheck disable=SC2016 # Backquotes of Markdown.
+    # shellcheck disable=SC2016 # Backquotes of Markdown, and the inner shell again.
     printf '| `%s` | %s | %s | %s | %s | %s%s | %s | %s | %s MB |\n' \
         "$name" "$(group "$(wc -l < "$log")")" "$(size "$raw")" "$(size "$short")" "$(saved "$raw" "$short")" \
         "$about" "$(group "$raw_tokens")" "$(group "$short_tokens")" "$(saved "$raw_tokens" "$short_tokens")" \
-        "$(peak_rss "$RUNTEE" --log-dir "$out/logs" -- cat "$log")"
+        "$(peak_rss "$RUNTEE" --log-dir "$out/logs" -- /bin/sh -c 'cat "$1"; exit "$2"' sh "$log" $code)"
 done
 
 runs=100

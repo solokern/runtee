@@ -3,7 +3,8 @@
 #![forbid(unsafe_code)]
 
 use super::{
-    Claim, Diagnostic, Line, Parser, Rank, Sink, Tests, explain, is_echo, is_excerpt, tally::before,
+    Claim, Diagnostic, Line, Parser, Rank, Sink, Tests, explain, generic, is_echo, is_excerpt,
+    tally::before,
 };
 use crate::{Location, Runner};
 
@@ -56,7 +57,7 @@ impl Parser for Cargo {
         match &mut self.section {
             Some(section) if claim == Claim::Pass => {
                 section.listen(line.text);
-                Claim::Open
+                Claim::Listen
             }
             // Come back for the rest of the section after a nested error.
             Some(_) => Claim::Open,
@@ -122,7 +123,7 @@ impl Cargo {
             }
             return Claim::Done;
         }
-        if line.alarming || line.warns {
+        if line.words.alarming || line.words.warns {
             return self.verdict(line, sink);
         }
         if text.starts_with("Compiling ") || text.starts_with("Finished `") {
@@ -301,7 +302,10 @@ impl Block {
                     || text.ends_with(", referenced from:")
                 {
                     self.error.add_detail(text);
-                } else if line.indent() == 0 && !text.starts_with("...") {
+                } else if (line.indent() == 0 && !text.starts_with("..."))
+                    // Other tools start with `error: ` as well, and indent the real errors.
+                    || generic::names_a_place(line)
+                {
                     return false;
                 }
                 true

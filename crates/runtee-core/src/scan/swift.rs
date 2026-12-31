@@ -2,13 +2,17 @@
 
 #![forbid(unsafe_code)]
 
-use super::{Claim, Diagnostic, Line, Parser, Rank, Sink, Tests, tally::before, unmark};
+use super::{
+    Claim, Diagnostic, Line, Parser, Rank, Sink, Tests, apple::Dump, tally::before, unmark,
+};
 use crate::{Location, Runner};
 
 #[derive(Default)]
 pub(super) struct Swift {
     /// A Swift Testing issue. The `↳` lines after it say more.
     issue: Option<Diagnostic>,
+    /// A failure that quotes an `NSError` over several lines.
+    dump: Option<Dump>,
     /// XCTest named its cases, so its totals add nothing.
     named_cases: bool,
     /// The next `Executed` line is for the whole run, not for one of its nested suites.
@@ -28,6 +32,12 @@ impl Parser for Swift {
                 if !more.ends_with("→ false") {
                     issue.add_detail(more);
                 }
+                return Claim::Open;
+            }
+            self.close(sink);
+        }
+        if let Some(dump) = &mut self.dump {
+            if dump.takes(line) {
                 return Claim::Open;
             }
             self.close(sink);
@@ -59,11 +69,13 @@ impl Parser for Swift {
         if text.starts_with("** ") && text.ends_with(" **") {
             sink.sign();
             if text.contains("FAILED") {
+                // Xcode's own verdict. A crash can end a run before any test counts as failed.
+                sink.suspect(Rank::Named);
                 sink.report(Diagnostic::new(Rank::Echo, text.trim_matches(['*', ' '])));
             }
             return Claim::Done;
         }
-        if !line.alarming {
+        if !line.words.alarming {
             if text == "Command line invocation:" || text.starts_with("Build complete! (") {
                 sink.sign();
             }
@@ -78,7 +90,12 @@ impl Parser for Swift {
             return Claim::Pass;
         };
         sink.sign();
-        sink.report(error);
+        let dump = Dump::quoted(error);
+        if dump.is_open() {
+            self.dump = Some(dump);
+            return Claim::Open;
+        }
+        sink.report(dump.into_error());
         Claim::Done
     }
 
@@ -123,15 +140,13 @@ impl Swift {
             return Claim::Done;
         }
         if let Some((name, issue)) = rest.split_once(" recorded an issue") {
-            // ` at ShopTests.swift:11:22: Expectation failed: total([1, 1]) == 3`
-            let issue = issue.rsplit_once(" at ").map_or(issue, |(_, at)| at);
-            let (place, message) = issue.split_once(": ").unwrap_or(("", issue));
+            let (location, message) = issue_place(issue);
             let name = name
                 .strip_prefix("case passing ")
                 .map_or(name, |n| n.rsplit_once(" to ").map_or(n, |(_, test)| test));
             let error = Diagnostic::test(Rank::Cause, name.split(" with ").next().unwrap_or(name));
             self.issue = Some(Diagnostic {
-                location: Location::parse(place),
+                location,
                 message: message.to_owned(),
                 ..error
             });
@@ -156,8 +171,9 @@ impl Swift {
     }
 
     fn close(&mut self, sink: &mut Sink) {
-        if let Some(issue) = self.issue.take() {
-            sink.report(issue);
+        let dump = self.dump.take().map(Dump::into_error);
+        for error in self.issue.take().into_iter().chain(dump) {
+            sink.report(error);
         }
     }
 }
@@ -176,7 +192,7 @@ fn compiler(text: &str) -> Option<Diagnostic> {
     // macOS: `-[ShopTests.CartTests testAdds] : XCTAssertEqual failed`. Linux: `CartTests.testAdds : `.
     let Some((test, message)) = message
         .split_once(" : ")
-        .filter(|(t, _)| t.starts_with("-[") || !t.contains(' '))
+        .filter(|(test, _)| is_xctest(test))
     else {
         return Some(error);
     };
@@ -185,6 +201,33 @@ fn compiler(text: &str) -> Option<Diagnostic> {
         message: message.to_owned(),
         ..error
     })
+}
+
+/// ` at ShopTests.swift:11:22: Expectation failed: total([1, 1]) == 3`, with the arguments of the
+/// test in front if it has any. Both they and the message may contain another ` at `.
+fn issue_place(issue: &str) -> (Option<Location>, &str) {
+    let mut colons = issue.match_indices(": ");
+    let found = colons.find_map(|(at, _)| {
+        let (before, message) = (issue.get(..at)?, issue.get(at + 2..)?);
+        let (_, place) = before.rsplit_once(" at ")?;
+        Some((Some(Location::parse(place)?), message))
+    });
+    found.unwrap_or((None, issue.trim_start_matches([':', ' '])))
+}
+
+/// `-[ShopTests.CartTests testAdds]` or `CartTests.testAdds`, but not the `Foo` of
+/// `Foo : Bar does not conform`.
+fn is_xctest(name: &str) -> bool {
+    let is_word = |part: &str| {
+        let mut chars = part.chars();
+        chars.next().is_some_and(|c| c.is_alphabetic() || c == '_')
+            && chars.all(|c| c.is_alphanumeric() || c == '_')
+    };
+    let plain = name.trim_end_matches("()").rsplit_once('.');
+    (name.starts_with("-[") && name.ends_with(']'))
+        || plain.is_some_and(|(class, test)| {
+            test.starts_with("test") && is_word(test) && class.split('.').all(is_word)
+        })
 }
 
 /// Swift 6 ends a message with the group that explains it: `... in scope [#Scope]`.

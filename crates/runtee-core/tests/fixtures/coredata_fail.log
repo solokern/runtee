@@ -1,0 +1,58 @@
+Building for debugging...
+Build complete! (0.17 sec)
+Test Suite 'All tests' started at 2026-12-31 05:06:18.089.
+Test Suite 'ShopTests.xctest' started at 2026-12-31 05:06:18.089.
+Test Suite 'StoreTests' started at 2026-12-31 05:06:18.089.
+Test Case '-[ShopTests.StoreTests testCrash]' started.
+Test Case '-[ShopTests.StoreTests testCrash]' passed (0.000 seconds).
+Test Case '-[ShopTests.StoreTests testMigrationWithoutMapping]' started.
+CoreData: error: addPersistentStoreWithType:configuration:URL:options:error: returned error NSCocoaErrorDomain (134140)
+CoreData: error: userInfo:
+CoreData: error: 	sourceModel : (<NSManagedObjectModel: 0x944800820>) isEditable 0, entities {
+    Item = "(<NSEntityDescription: 0x945530240>) name Item, managedObjectClassName NSManagedObject, renamingIdentifier Item, isAbstract 0, superentity name (null), properties {\n    name = \"(<NSAttributeDescription: 0x944cb1500>), name name, isOptional 1, isTransient 0, entity Item, renamingIdentifier name, validation predicates (\\n), warnings (\\n), versionHashModifier (null)\\n userInfo {\\n}, attributeType 700 , attributeValueClassName NSString, defaultValue (null), preservesValueInHistoryOnDeletion NO, allowsCloudEncryption NO\";\n}, subentities {\n}, userInfo {\n}, versionHashModifier (null), uniquenessConstraints (\n)";
+}, fetch request templates {
+}
+CoreData: error: 	destinationModel : (<NSManagedObjectModel: 0x944800550>) isEditable 0, entities {
+    Item = "(<NSEntityDescription: 0x9455300c0>) name Item, managedObjectClassName NSManagedObject, renamingIdentifier Item, isAbstract 0, superentity name (null), properties {\n    name = \"(<NSAttributeDescription: 0x944cb0a00>), name name, isOptional 0, isTransient 0, entity Item, renamingIdentifier name, validation predicates (\\n), warnings (\\n), versionHashModifier (null)\\n userInfo {\\n}, attributeType 900 , attributeValueClassName NSDate, defaultValue (null), preservesValueInHistoryOnDeletion NO, allowsCloudEncryption NO\";\n}, subentities {\n}, userInfo {\n}, versionHashModifier (null), uniquenessConstraints (\n)";
+}, fetch request templates {
+}
+CoreData: error: 	reason : Can't find or automatically infer mapping model for migration
+CoreData: error: 	NSUnderlyingError : Error Domain=NSCocoaErrorDomain Code=134190 "(null)" UserInfo={entity=Item, property=name, reason=Source and destination attribute types are incompatible}
+CoreData: error: storeType: SQLite
+CoreData: error: configuration: (null)
+CoreData: error: URL: file:///tmp/shop-migrate.sqlite
+CoreData: annotation: options:
+CoreData: annotation: 	NSInferMappingModelAutomaticallyOption : 1
+CoreData: annotation: 	NSMigratePersistentStoresAutomaticallyOption : 1
+/work/shop/Tests/ShopTests/StoreTests.swift:21: error: -[ShopTests.StoreTests testMigrationWithoutMapping] : failed: caught error: "Error Domain=NSCocoaErrorDomain Code=134140 "Persistent store migration failed, missing mapping model." UserInfo={sourceModel=(<NSManagedObjectModel: 0x944800820>) isEditable 0, entities {
+    Item = "(<NSEntityDescription: 0x945530240>) name Item, managedObjectClassName NSManagedObject, renamingIdentifier Item, isAbstract 0, superentity name (null), properties {\n    name = \"(<NSAttributeDescription: 0x944cb1500>), name name, isOptional 1, isTransient 0, entity Item, renamingIdentifier name, validation predicates (\\n), warnings (\\n), versionHashModifier (null)\\n userInfo {\\n}, attributeType 700 , attributeValueClassName NSString, defaultValue (null), preservesValueInHistoryOnDeletion NO, allowsCloudEncryption NO\";\n}, subentities {\n}, userInfo {\n}, versionHashModifier (null), uniquenessConstraints (\n)";
+}, fetch request templates {
+}, destinationModel=(<NSManagedObjectModel: 0x944800550>) isEditable 0, entities {
+    Item = "(<NSEntityDescription: 0x9455300c0>) name Item, managedObjectClassName NSManagedObject, renamingIdentifier Item, isAbstract 0, superentity name (null), properties {\n    name = \"(<NSAttributeDescription: 0x944cb0a00>), name name, isOptional 0, isTransient 0, entity Item, renamingIdentifier name, validation predicates (\\n), warnings (\\n), versionHashModifier (null)\\n userInfo {\\n}, attributeType 900 , attributeValueClassName NSDate, defaultValue (null), preservesValueInHistoryOnDeletion NO, allowsCloudEncryption NO\";\n}, subentities {\n}, userInfo {\n}, versionHashModifier (null), uniquenessConstraints (\n)";
+}, fetch request templates {
+}, reason=Can't find or automatically infer mapping model for migration, NSUnderlyingError=0x94570de60 {Error Domain=NSCocoaErrorDomain Code=134190 "(null)" UserInfo={entity=Item, property=name, reason=Source and destination attribute types are incompatible}}}"
+Test Case '-[ShopTests.StoreTests testMigrationWithoutMapping]' failed (1.111 seconds).
+Test Case '-[ShopTests.StoreTests testRecoversFromCorruptStore]' started.
+CoreData: error: addPersistentStoreWithType:configuration:URL:options:error: returned error NSCocoaErrorDomain (259)
+CoreData: error: userInfo:
+CoreData: error: 	NSFilePath : /tmp/shop-corrupt.sqlite
+CoreData: error: 	NSSQLiteErrorDomain : 26
+CoreData: error: storeType: SQLite
+CoreData: error: configuration: (null)
+CoreData: error: URL: file:///tmp/shop-corrupt.sqlite
+CoreData: annotation: options:
+CoreData: annotation: 	NSMigratePersistentStoresAutomaticallyOption : 1
+CoreData: annotation: 	NSInferMappingModelAutomaticallyOption : 1
+Test Case '-[ShopTests.StoreTests testRecoversFromCorruptStore]' passed (0.003 seconds).
+Test Suite 'StoreTests' failed at 2026-12-31 05:06:19.204.
+	 Executed 3 tests, with 1 failure (1 unexpected) in 1.114 (1.114) seconds
+Test Suite 'ShopTests.xctest' failed at 2026-12-31 05:06:19.204.
+	 Executed 3 tests, with 1 failure (1 unexpected) in 1.114 (1.114) seconds
+Test Suite 'All tests' failed at 2026-12-31 05:06:19.204.
+	 Executed 3 tests, with 1 failure (1 unexpected) in 1.114 (1.115) seconds
+◇ Test run started.
+↳ Testing Library Version: 2503
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+Note: Some test targets reported failures:
+  - ShopTests (XCTest)

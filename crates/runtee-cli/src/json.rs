@@ -48,6 +48,7 @@ struct ReportBody<'a> {
     tests: Option<TestsBody>,
     warnings: u64,
     errors_total: u64,
+    errors_uncounted: bool,
     errors: Vec<ErrorBody<'a>>,
     notes: Vec<String>,
     tail: Vec<String>,
@@ -84,8 +85,8 @@ pub(crate) fn report(view: &View, max_lines: usize) -> String {
     let summary = &report.summary;
     let layout = report.layout(max_lines);
     let outcome = report.outcome;
-    let errors = summary.errors.iter().take(layout.errors).enumerate();
-    let tail = summary.pass_line.iter().filter(|_| report.ok());
+    let errors = summary.errors.iter().take(layout.errors);
+    let tail = summary.pass_line.iter().filter(|_| layout.pass_line);
     let tail = tail.chain(summary.tail.iter().rev().take(layout.tail).rev());
     let body = ReportBody {
         exit_code: outcome.map(|o| o.exit_code),
@@ -97,9 +98,8 @@ pub(crate) fn report(view: &View, max_lines: usize) -> String {
         tests: summary.tests.map(tests),
         warnings: summary.warnings,
         errors_total: report.error_count(),
-        errors: errors
-            .map(|(i, e)| error(e, i < layout.detailed, &view.base))
-            .collect(),
+        errors_uncounted: report.error_count() > 0 && summary.errors_uncounted,
+        errors: errors.map(|e| error(e, &view.base)).collect(),
         notes: report.notes(),
         tail: tail.map(|line| clip(line, WIDTH)).collect(),
         log: LogBody {
@@ -124,7 +124,7 @@ fn tests(tests: Tests) -> TestsBody {
     }
 }
 
-fn error<'a>(error: &'a Diagnostic, with_detail: bool, base: &str) -> ErrorBody<'a> {
+fn error<'a>(error: &'a Diagnostic, base: &str) -> ErrorBody<'a> {
     let place = error.location.as_ref().map(|l| l.relative_to(base));
     ErrorBody {
         line: place.as_ref().and_then(|p| p.line),
@@ -132,7 +132,7 @@ fn error<'a>(error: &'a Diagnostic, with_detail: bool, base: &str) -> ErrorBody<
         file: place.map(|p| p.file),
         test: error.test.as_deref(),
         message: &error.message,
-        detail: if with_detail { &error.detail } else { &[] },
+        detail: &error.detail,
         count: error.count,
     }
 }

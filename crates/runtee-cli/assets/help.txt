@@ -1,9 +1,9 @@
 runtee - run a command, read 15 lines instead of 5,000
 
   runtee [options] -- <cmd> [args...]    run it, print a summary, keep the full log
-  runtee inspect [options] <log-path>    summarize a log that already exists
-  runtee clean [--older-than-hours 24]   remove old logs that nobody is using
-  runtee config --show                   settings in effect, and who set them
+  runtee inspect [options] <log-path>    summarize an existing log: --json, --max-lines, --preset
+  runtee clean [options]                 remove old logs: --older-than-hours 24, --log-dir, --json
+  runtee config --show [--json]          settings in effect, and who set them
   runtee --schema                        JSON Schema of the --json output
   runtee agent-guide                     snippet for AGENTS.md, CLAUDE.md or .cursorrules
 

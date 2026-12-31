@@ -78,7 +78,8 @@ pub(crate) fn parse(args: Vec<OsString>) -> Result<Command> {
         Some("config") => config(args.after_first()),
         Some("agent-guide") => args.after_first().only(Command::AgentGuide),
         Some("--schema") => args.after_first().only(Command::Schema),
-        None | Some("help") => Ok(Command::Help),
+        Some("help") => args.after_first().only(Command::Help),
+        None => Ok(Command::Help),
         Some(_) => run(args),
     }
 }
@@ -131,7 +132,12 @@ fn inspect(mut args: Args) -> Result<Command> {
             Some("-h" | "--help") if !only_paths => return Ok(Command::Help),
             Some("-V" | "--version") if !only_paths => return Ok(Command::Version),
             Some("--") if !only_paths => only_paths = true,
-            Some(flag) if !only_paths && flag.starts_with('-') && flag != "-" => {
+            Some("-") if !only_paths => {
+                return Err(Failure::usage(
+                    "inspect reads a log file, not stdin. Give it a path, or run the command itself: runtee -- <cmd>",
+                ));
+            }
+            Some(flag) if !only_paths && flag.starts_with('-') => {
                 let known = &["--json", "--max-lines", "--preset"];
                 if !options.accept(&arg, &mut args, known)? {
                     return Err(Failure::usage(format!(
@@ -153,6 +159,7 @@ fn clean(mut args: Args) -> Result<Command> {
     while let Some(arg) = args.next() {
         match arg.to_str() {
             Some("-h" | "--help") => return Ok(Command::Help),
+            Some("-V" | "--version") => return Ok(Command::Version),
             _ if options.accept(&arg, &mut args, &["--json", "--log-dir"])? => {}
             _ => match args.value(&arg, "--older-than-hours")? {
                 Some(value) => hours = number(&value, "--older-than-hours")?,
@@ -172,6 +179,7 @@ fn config(args: Args) -> Result<Command> {
     for arg in args.rest() {
         match arg.to_str() {
             Some("-h" | "--help") => return Ok(Command::Help),
+            Some("-V" | "--version") => return Ok(Command::Version),
             Some("--json") => json = true,
             Some("--show") => {}
             _ => return Err(unknown(&arg)),
@@ -275,10 +283,15 @@ impl Args {
         self.0.collect()
     }
 
+    /// For a command that takes nothing but the flags that every command has.
     fn only(mut self, command: Command) -> Result<Command> {
-        match self.next() {
-            None => Ok(command),
-            Some(extra) => Err(unknown(&extra)),
+        let Some(extra) = self.next() else {
+            return Ok(command);
+        };
+        match extra.to_str() {
+            Some("-h" | "--help") => Ok(Command::Help),
+            Some("-V" | "--version") => Ok(Command::Version),
+            _ => Err(unknown(&extra)),
         }
     }
 
@@ -360,6 +373,9 @@ mod tests {
             ("clean now", "unexpected"),
             ("config --all", "unexpected"),
             ("--schema x", "unexpected"),
+            ("agent-guide x", "unexpected"),
+            ("help clean", "unexpected"),
+            ("inspect -", "not stdin"),
         ] {
             let got = message(line);
             assert!(got.contains(want), "{line}: {got}");
@@ -374,6 +390,30 @@ mod tests {
         assert_eq!(inspect.log, PathBuf::from("-h"));
         assert_eq!(read("inspect -h").unwrap(), Command::Help);
         assert_eq!(read("inspect -V").unwrap(), Command::Version);
+    }
+
+    #[test]
+    fn every_command_has_help_and_a_version() {
+        for command in [
+            "inspect",
+            "clean",
+            "config",
+            "agent-guide",
+            "help",
+            "--schema",
+        ] {
+            for flag in ["-h", "--help"] {
+                let line = format!("{command} {flag}");
+                assert_eq!(read(&line), Ok(Command::Help), "{line}");
+            }
+            for flag in ["-V", "--version"] {
+                let line = format!("{command} {flag}");
+                assert_eq!(read(&line), Ok(Command::Version), "{line}");
+            }
+        }
+        assert_eq!(read("help"), Ok(Command::Help));
+        assert_eq!(read(""), Ok(Command::Help));
+        assert!(matches!(read("inspect -- -"), Ok(Command::Inspect(_))));
     }
 
     #[test]

@@ -32,9 +32,10 @@ impl Parser for Jest {
         let text = line.text;
         if let Some(block) = &mut self.block {
             if text.is_empty() || line.indent() >= BODY_INDENT {
-                if let Block::Failure(error) = block {
-                    body(error, text);
-                }
+                let Block::Failure(error) = block else {
+                    return Claim::Listen;
+                };
+                body(error, text);
                 return Claim::Open;
             }
             self.close(sink);

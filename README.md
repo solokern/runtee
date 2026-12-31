@@ -24,7 +24,7 @@ assertion `left == right` failed
  right: Some([46, 46, 114, 115])
 ```
 
-**After:** `runtee -- cargo test --workspace --no-fail-fast` prints this, 380 tokens (replayed from the recorded log, so the time is not that of the tests):
+**After:** `runtee -- cargo test --workspace --no-fail-fast` prints this, about 380 tokens (replayed from the recorded log, so the time is not that of the tests):
 
 ```
 FAIL cargo test (exit 101, 0.0s): 812 passed, 291 failed, 3 skipped, 9 warnings
@@ -89,25 +89,25 @@ Real logs of real projects and one generated stress log, replayed by [`benches/r
 
 | Log | Lines | Raw | runtee | Smaller | Raw tokens | runtee tokens | Saved | Peak RSS |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `cargo-fail` | 3,151 | 132.8 KB | 1.0 KB | 99.2% | 38,891 | 380 | 99.0% | 2.2 MB |
-| `cargo-pass` | 979 | 40.1 KB | 205 B | 99.5% | 11,650 | 91 | 99.2% | 1.9 MB |
-| `jest-fail` | 1,785 | 100.9 KB | 1.4 KB | 98.6% | 22,438 | 365 | 98.4% | 2.1 MB |
-| `pytest-fail` | 850 | 61.3 KB | 531 B | 99.2% | 17,040 | 202 | 98.8% | 1.9 MB |
-| `xcodebuild-fail` | 600 | 59.9 KB | 456 B | 99.3% | 17,481 | 176 | 99.0% | 1.9 MB |
-| `stress-1M-lines` | 1,000,000 | 100.1 MB | 763 B | 99.9993% | ~40,891,684 | 287 | 99.9993% | 2.0 MB |
+| `cargo-fail` | 3,151 | 132.8 KB | 1.0 KB | 99.2% | 38,891 | 379 | 99.0% | 2.2 MB |
+| `cargo-pass` | 979 | 40.1 KB | 205 B | 99.5% | 11,650 | 89 | 99.2% | 2.0 MB |
+| `jest-fail` | 1,785 | 100.9 KB | 1.3 KB | 98.7% | 22,438 | 361 | 98.4% | 2.0 MB |
+| `pytest-fail` | 850 | 61.3 KB | 531 B | 99.2% | 17,040 | 201 | 98.8% | 2.0 MB |
+| `xcodebuild-fail` | 600 | 59.9 KB | 456 B | 99.3% | 17,481 | 175 | 99.0% | 2.0 MB |
+| `stress-1M-lines` | 1,000,000 | 100.1 MB | 763 B | 99.9993% | ~40,891,684 | 283 | 99.9993% | 2.0 MB |
 
-- Overhead per command: 3.3 ms (best of 5 rounds of 100 runs of `/usr/bin/true`)
-- 1,000,000 lines: 1.792 s from start to summary (best of 3)
+- Overhead per command: 1.8 ms (best of 5 rounds of 100 runs of `/usr/bin/true`)
+- 1,000,000 lines: 0.515 s from start to summary (best of 3)
 - Tokens: tiktoken, o200k_base
-- Binary: 766.9 KB, runtee 0.1.0, Darwin arm64
+- Binary: 799.1 KB, runtee 0.1.0, Darwin arm64
 
 ## Usage
 
 ```
 runtee [options] -- <cmd> [args...]    run it, print a summary, keep the full log
-runtee inspect [options] <log-path>    summarize a log that already exists
-runtee clean [--older-than-hours 24]   remove old logs that nobody is using
-runtee config --show                   settings in effect, and who set them
+runtee inspect [options] <log-path>    summarize an existing log: --json, --max-lines, --preset
+runtee clean [options]                 remove old logs: --older-than-hours 24, --log-dir, --json
+runtee config --show [--json]          settings in effect, and who set them
 runtee --schema                        JSON Schema of the --json output
 runtee agent-guide                     snippet for AGENTS.md, CLAUDE.md or .cursorrules
 ```
@@ -170,6 +170,7 @@ The exit code is always that of the command. `runtee` adds a few of its own:
   "tests": { "passed": 623, "failed": 4, "skipped": 23 },
   "warnings": 0,
   "errors_total": 2,
+  "errors_uncounted": false,
   "errors": [{
     "file": "tests/test_utils.py",
     "line": 510,
@@ -208,19 +209,30 @@ preset = "auto"
 max_lines = 15
 # Named groups: file, line, column, message. All are optional.
 error_patterns = ['^LINT (?<file>\S+):(?<line>\d+) (?<message>.+)$']
-# Never taken for an error.
+# Not quoted just because they look like an error.
 pass_patterns = ['^0 errors found']
 ```
 
 ### The security floor
 
-A repository's `.runtee.toml` comes from whoever wrote the repository, so it can only change what a summary looks like: `max_lines`, `preset` and patterns. If it tries to move logs, change time limits or add anything else, `runtee` stops with exit code 3 before it starts the command. No file and no flag can turn off process groups, private logs or the list of secret files. [SECURITY.md](SECURITY.md) has the details.
+A repository's `.runtee.toml` comes from whoever wrote the repository, so it can only change what a summary looks like: `max_lines`, `preset` and patterns. None of them can hide a compiler error, a failed test or a test total, or turn `FAIL` into `PASS`. If it tries to move logs, change time limits or add anything else, `runtee` stops with exit code 3 before it starts the command. No file and no flag can turn off process groups, private logs or the list of secret files. [SECURITY.md](SECURITY.md) has the details.
 
 ## Questions
 
-### Why not `cargo test | tail -50`?
+### Why not `tail`, `tee` or `timeout`?
 
-`tail` hides the first error, which is usually the one that matters, and the exit code of the pipe is that of `tail`. To see more, the agent has to run everything again. With `runtee`, the full log is still there: `runtee inspect --max-lines 60 <log-path>`.
+| | What the agent reads | Exit code | Full log | After a time limit |
+| --- | --- | --- | --- | --- |
+| `cargo test \| tail -50` | The end. The first error is usually further up | That of `tail` | Gone | No limit |
+| `cargo test \| tee log` | Everything | That of `tee`, without `pipefail` | Kept, until you remove it | No limit |
+| `timeout 600 cargo test` | Everything | The command's own, or 124 | Gone | Ends the process group |
+| `runtee --timeout 600 -- cargo test` | The result and the distinct errors, at most 15 lines | The command's own, or 124 | Kept, private, and removed by `runtee clean` | Ends the process group and shows the last lines |
+
+After `tail`, an agent that needs more has to run everything again. With `runtee`, the full log is still there: `runtee inspect --max-lines 60 <log-path>`.
+
+### What if a script swallows the exit code?
+
+`cargo test || true` exits with 0. `runtee` passes that on, but adds `note: exit code 0, but the log reports 2 failed tests` and shows which ones.
 
 ### Does it lose information?
 

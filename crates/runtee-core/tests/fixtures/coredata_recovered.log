@@ -1,0 +1,49 @@
+Building for debugging...
+Build complete! (0.19 sec)
+Test Suite 'All tests' started at 2026-12-31 05:06:16.920.
+Test Suite 'ShopTests.xctest' started at 2026-12-31 05:06:16.921.
+Test Suite 'StoreTests' started at 2026-12-31 05:06:16.921.
+Test Case '-[ShopTests.StoreTests testCrash]' started.
+Test Case '-[ShopTests.StoreTests testCrash]' passed (0.000 seconds).
+Test Case '-[ShopTests.StoreTests testMigrationWithoutMapping]' started.
+CoreData: error: addPersistentStoreWithType:configuration:URL:options:error: returned error NSCocoaErrorDomain (134140)
+CoreData: error: userInfo:
+CoreData: error: 	sourceModel : (<NSManagedObjectModel: 0xa04ffc820>) isEditable 0, entities {
+    Item = "(<NSEntityDescription: 0xa0552c240>) name Item, managedObjectClassName NSManagedObject, renamingIdentifier Item, isAbstract 0, superentity name (null), properties {\n    name = \"(<NSAttributeDescription: 0xa04cb1500>), name name, isOptional 1, isTransient 0, entity Item, renamingIdentifier name, validation predicates (\\n), warnings (\\n), versionHashModifier (null)\\n userInfo {\\n}, attributeType 700 , attributeValueClassName NSString, defaultValue (null), preservesValueInHistoryOnDeletion NO, allowsCloudEncryption NO\";\n}, subentities {\n}, userInfo {\n}, versionHashModifier (null), uniquenessConstraints (\n)";
+}, fetch request templates {
+}
+CoreData: error: 	destinationModel : (<NSManagedObjectModel: 0xa04ffc550>) isEditable 0, entities {
+    Item = "(<NSEntityDescription: 0xa0552c0c0>) name Item, managedObjectClassName NSManagedObject, renamingIdentifier Item, isAbstract 0, superentity name (null), properties {\n    name = \"(<NSAttributeDescription: 0xa04cb0a00>), name name, isOptional 0, isTransient 0, entity Item, renamingIdentifier name, validation predicates (\\n), warnings (\\n), versionHashModifier (null)\\n userInfo {\\n}, attributeType 900 , attributeValueClassName NSDate, defaultValue (null), preservesValueInHistoryOnDeletion NO, allowsCloudEncryption NO\";\n}, subentities {\n}, userInfo {\n}, versionHashModifier (null), uniquenessConstraints (\n)";
+}, fetch request templates {
+}
+CoreData: error: 	reason : Can't find or automatically infer mapping model for migration
+CoreData: error: 	NSUnderlyingError : Error Domain=NSCocoaErrorDomain Code=134190 "(null)" UserInfo={entity=Item, property=name, reason=Source and destination attribute types are incompatible}
+CoreData: error: storeType: SQLite
+CoreData: error: configuration: (null)
+CoreData: error: URL: file:///tmp/shop-migrate.sqlite
+CoreData: annotation: options:
+CoreData: annotation: 	NSMigratePersistentStoresAutomaticallyOption : 1
+CoreData: annotation: 	NSInferMappingModelAutomaticallyOption : 1
+Test Case '-[ShopTests.StoreTests testMigrationWithoutMapping]' passed (0.100 seconds).
+Test Case '-[ShopTests.StoreTests testRecoversFromCorruptStore]' started.
+CoreData: error: addPersistentStoreWithType:configuration:URL:options:error: returned error NSCocoaErrorDomain (259)
+CoreData: error: userInfo:
+CoreData: error: 	NSFilePath : /tmp/shop-corrupt.sqlite
+CoreData: error: 	NSSQLiteErrorDomain : 26
+CoreData: error: storeType: SQLite
+CoreData: error: configuration: (null)
+CoreData: error: URL: file:///tmp/shop-corrupt.sqlite
+CoreData: annotation: options:
+CoreData: annotation: 	NSInferMappingModelAutomaticallyOption : 1
+CoreData: annotation: 	NSMigratePersistentStoresAutomaticallyOption : 1
+Test Case '-[ShopTests.StoreTests testRecoversFromCorruptStore]' passed (0.003 seconds).
+Test Suite 'StoreTests' passed at 2026-12-31 05:06:17.024.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.103 (0.104) seconds
+Test Suite 'ShopTests.xctest' passed at 2026-12-31 05:06:17.024.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.103 (0.104) seconds
+Test Suite 'All tests' passed at 2026-12-31 05:06:17.025.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.103 (0.105) seconds
+◇ Test run started.
+↳ Testing Library Version: 2503
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.

@@ -10,7 +10,7 @@ use std::{
     ffi::OsString,
     io::{self, IsTerminal},
     os::unix::process::{CommandExt, ExitStatusExt},
-    process::{Child, Command, Stdio},
+    process::{Child, Command, ExitStatus, Stdio},
     time::{Duration, Instant},
 };
 
@@ -20,6 +20,8 @@ const NOT_EXECUTABLE: i32 = 126;
 const NOT_FOUND: i32 = 127;
 /// Whoever cancels a run may be about to kill this process too, so it does not linger.
 const CANCEL_GRACE: Duration = Duration::from_secs(3);
+/// How long to insist on KILL. The kernel may need a moment to clear away what it has ended.
+const KILL_GRACE: Duration = Duration::from_secs(1);
 /// The kernel reports the exit of a process, not of a group, so an ending group is polled.
 const GROUP_POLL: Duration = Duration::from_millis(15);
 
@@ -62,8 +64,8 @@ pub struct Outcome {
 pub fn run(spec: &RunSpec, log: &mut LogFile) -> Result<Outcome> {
     let mut signals = Signals::install().map_err(Error::io("watch for signals"))?;
     let start = Instant::now();
-    let mut child = match spawn(spec, log) {
-        Ok(child) => child,
+    let mut job = match spawn(spec, log) {
+        Ok(child) => Job::new(child),
         Err(e) => {
             let program = spec.program.display();
             log.append(&format!("runtee: error: cannot run {program}: {e}"))
@@ -80,10 +82,10 @@ pub fn run(spec: &RunSpec, log: &mut LogFile) -> Result<Outcome> {
             });
         }
     };
-    let result = supervise(spec, &mut child, &mut signals, start);
+    let result = supervise(spec, &mut job, &mut signals, start);
     if result.is_err() {
         // Leave nothing running that nobody is watching.
-        let _ = end_group(&mut child, &mut signals, libc::SIGTERM, CANCEL_GRACE);
+        let _ = job.end(&mut signals, libc::SIGTERM, CANCEL_GRACE);
     }
     result.map_err(Error::io("supervise the command"))
 }
@@ -104,12 +106,12 @@ fn spawn(spec: &RunSpec, log: &LogFile) -> io::Result<Child> {
 
 fn supervise(
     spec: &RunSpec,
-    child: &mut Child,
+    job: &mut Job,
     signals: &mut Signals,
     start: Instant,
 ) -> io::Result<Outcome> {
     loop {
-        if let Some(status) = child.try_wait()? {
+        if let Some(status) = job.try_wait()? {
             let signal = status.signal();
             return Ok(Outcome {
                 exit_code: status.code().unwrap_or(128 + signal.unwrap_or(0)),
@@ -121,7 +123,7 @@ fn supervise(
         let duration = start.elapsed();
         let left = spec.timeout.map(|limit| limit.saturating_sub(duration));
         if left.is_some_and(|left| left.is_zero()) {
-            end_group(child, signals, libc::SIGTERM, spec.kill_after)?;
+            job.end(signals, libc::SIGTERM, spec.kill_after)?;
             return Ok(Outcome {
                 exit_code: TIMED_OUT,
                 signal: None,
@@ -131,7 +133,7 @@ fn supervise(
         }
         if let Wake::Cancel(signal) = signals.wait(left)? {
             let duration = start.elapsed();
-            end_group(child, signals, signal, spec.kill_after.min(CANCEL_GRACE))?;
+            job.end(signals, signal, spec.kill_after.min(CANCEL_GRACE))?;
             return Ok(Outcome {
                 exit_code: 128 + signal,
                 signal: Some(signal),
@@ -142,45 +144,135 @@ fn supervise(
     }
 }
 
-/// Asks the whole group to end, then kills whatever is left after `grace`.
-fn end_group(
-    child: &mut Child,
-    signals: &mut Signals,
-    signal: i32,
-    grace: Duration,
-) -> io::Result<()> {
-    let Some(group) = Group::led_by(child) else {
-        return child.kill();
-    };
-    group.signal(signal);
-    // A stopped process only notices the signal once it continues.
-    group.signal(libc::SIGCONT);
-    if !wait_for_group(group, child, signals, grace)? {
-        group.signal(libc::SIGKILL);
-        child.wait()?;
-        // KILL cannot be refused, but the kernel may need a moment.
-        wait_for_group(group, child, signals, Duration::from_secs(1))?;
-    }
-    Ok(())
+/// The command, which leads a process group.
+///
+/// The group has the process id of its leader. The kernel keeps that id reserved until the leader
+/// has been collected *and* the group has no other member. From then on it may name somebody
+/// else's group, so nothing may be sent to it.
+struct Job {
+    leader: Child,
+    group: Option<Group>,
+    collected: bool,
 }
 
-/// True once the leader has been reaped and no other member is left. A second Ctrl-C gives up
-/// early.
-fn wait_for_group(
-    group: Group,
-    child: &mut Child,
-    signals: &mut Signals,
-    limit: Duration,
-) -> io::Result<bool> {
-    let start = Instant::now();
-    loop {
-        if child.try_wait()?.is_some() && group.is_gone() {
-            return Ok(true);
+impl Job {
+    fn new(leader: Child) -> Self {
+        Self {
+            group: Group::led_by(&leader),
+            leader,
+            collected: false,
         }
-        let left = limit.saturating_sub(start.elapsed());
-        if left.is_zero() || signals.wait(Some(left.min(GROUP_POLL)))? == Wake::Cancel(libc::SIGINT)
-        {
-            return Ok(false);
+    }
+
+    /// The exit status of the leader, once there is one. This collects it.
+    fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
+        let status = self.leader.try_wait()?;
+        self.collected |= status.is_some();
+        Ok(status)
+    }
+
+    /// Signals the whole group while it is certain to be this one.
+    ///
+    /// After the leader is gone, that takes a look at the group first. A member that ends between
+    /// the look and the signal could only do harm if its id went around all others in that instant.
+    fn signal(&self, group: Group, signal: i32) {
+        if !(self.collected && group.is_gone()) {
+            group.signal(signal);
         }
+    }
+
+    /// Asks the whole group to end, then kills whatever is left after `grace`.
+    fn end(&mut self, signals: &mut Signals, signal: i32, grace: Duration) -> io::Result<()> {
+        let Some(group) = self.group else {
+            return self.leader.kill();
+        };
+        self.signal(group, signal);
+        // A stopped process only notices the signal once it continues.
+        self.signal(group, libc::SIGCONT);
+        // Without a grace period, the leader stays uncollected until KILL has been sent.
+        if !grace.is_zero() && self.wait_for_group(group, signals, grace)? {
+            return Ok(());
+        }
+        let start = Instant::now();
+        loop {
+            // Nobody can refuse KILL, but a process that was just being forked may have missed it.
+            self.signal(group, libc::SIGKILL);
+            if self.wait_for_group(group, signals, GROUP_POLL)? || start.elapsed() > KILL_GRACE {
+                return Ok(());
+            }
+        }
+    }
+
+    /// True once the leader has been collected and no other member is left. A second Ctrl-C gives
+    /// up early.
+    fn wait_for_group(
+        &mut self,
+        group: Group,
+        signals: &mut Signals,
+        limit: Duration,
+    ) -> io::Result<bool> {
+        let start = Instant::now();
+        loop {
+            // A leader that nobody has collected still counts as a member.
+            if self.try_wait()?.is_some() && group.is_gone() {
+                return Ok(true);
+            }
+            let left = limit.saturating_sub(start.elapsed());
+            if left.is_zero()
+                || signals.wait(Some(left.min(GROUP_POLL)))? == Wake::Cancel(libc::SIGINT)
+            {
+                return Ok(false);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn start(script: &str) -> Job {
+        let mut command = Command::new("/bin/sh");
+        command.args(["-c", script]).stdout(Stdio::piped());
+        Job::new(command.process_group(0).spawn().unwrap())
+    }
+
+    /// Waits until the script says that it is ready.
+    fn read_line(job: &mut Job) -> String {
+        let mut line = String::new();
+        let output = job.leader.stdout.take().unwrap();
+        io::BufRead::read_line(&mut io::BufReader::new(output), &mut line).unwrap();
+        line.trim().to_owned()
+    }
+
+    #[test]
+    fn a_group_outlives_its_leader_until_it_is_ended() {
+        for grace in [Duration::ZERO, Duration::from_millis(100)] {
+            let mut signals = Signals::install().unwrap();
+            // The leader obeys TERM at once, and the other member never does.
+            let script = "(trap '' TERM; echo ready; while :; do sleep 1; done) & wait";
+            let mut job = start(script);
+            assert_eq!(read_line(&mut job), "ready");
+            let group = job.group.unwrap();
+            let start = Instant::now();
+            job.end(&mut signals, libc::SIGTERM, grace).unwrap();
+            assert!(group.is_gone(), "{grace:?}");
+            assert!(start.elapsed() < Duration::from_secs(1), "{grace:?}");
+        }
+    }
+
+    #[test]
+    fn nothing_is_sent_once_the_group_is_gone() {
+        let mut signals = Signals::install().unwrap();
+        let mut job = start("exit 3");
+        while job.try_wait().unwrap().is_none() {
+            signals.wait(Some(GROUP_POLL)).unwrap();
+        }
+        assert!(job.collected && job.group.unwrap().is_gone());
+        // Ending it again must neither fail nor wait.
+        let start = Instant::now();
+        job.end(&mut signals, libc::SIGTERM, Duration::from_secs(9))
+            .unwrap();
+        assert!(start.elapsed() < Duration::from_secs(1));
     }
 }

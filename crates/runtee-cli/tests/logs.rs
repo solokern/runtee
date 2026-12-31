@@ -115,7 +115,10 @@ fn inspect_opens_nothing_but_regular_files() {
             .unwrap()
             .success()
     );
-    for path in [&link, &pipe, &home.0] {
+    // A link that leads nowhere is still a link, not a missing file.
+    let dangling = home.0.join("dangling.log");
+    symlink(home.0.join("nowhere"), &dangling).unwrap();
+    for path in [&link, &pipe, &home.0, &dangling] {
         assert_eq!(
             home.run(&["inspect", path.to_str().unwrap()]).code,
             3,
@@ -123,6 +126,26 @@ fn inspect_opens_nothing_but_regular_files() {
         );
     }
     assert_eq!(home.run(&["inspect", "missing.log"]).code, 125);
+    let ran = home.run(&["inspect", "-"]);
+    assert_eq!((ran.code, ran.out.as_str()), (2, ""));
+    assert!(ran.err.contains("not stdin"), "{}", ran.err);
+}
+
+#[test]
+fn a_run_and_a_look_at_its_log_agree_on_framework_errors() {
+    let home = Home::new();
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../runtee-core/tests/fixtures/coredata_recovered.log"
+    );
+    let ran = home.run(&["--", "cat", fixture]);
+    let looked = home.run(&["inspect", fixture]);
+    let note = "note: passed, but a framework logged an error (+1 more): CoreData: error: add";
+    for out in [&ran.out, &looked.out] {
+        assert!(out.starts_with("PASS "), "{out}");
+        assert_eq!(out.lines().count(), 3, "{out}");
+        assert!(out.lines().nth(1).unwrap().starts_with(note), "{out}");
+    }
 }
 
 #[test]

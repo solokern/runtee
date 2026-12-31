@@ -46,5 +46,14 @@ done
 cmp -s crates/runtee-cli/assets/v1.output.schema.json schemas/v1.output.schema.json ||
     fail "schemas/v1.output.schema.json differs from the schema that runtee prints"
 
+# Real copies, because links do not survive every checkout. The packages need their own.
+for crate in crates/*/; do
+    for license in LICENSE-MIT LICENSE-APACHE; do
+        if [ -L "$crate$license" ] || ! cmp -s "$license" "$crate$license"; then
+            fail "$crate$license must be a copy of $license"
+        fi
+    done
+done
+
 [ "$failed" = 0 ] && echo "check-repo: ${#files[@]} files, all good"
 exit "$failed"

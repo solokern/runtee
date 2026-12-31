@@ -244,6 +244,13 @@ fn too_many_errors_to_count() {
         "awk 'BEGIN { for (i = 1; i < 9000; i++) print \"a.c:\" i \": error: e\" i }'; exit 1";
     let ran = home.script(&["--max-lines", "4"], script);
     assert!(ran.out.contains("): 5,100 or more errors\n"), "{}", ran.out);
+    let json = home.script(&["--json"], script).json();
+    assert_eq!(
+        (&json["errors_total"], &json["errors_uncounted"]),
+        (&json!(5100), &json!(true))
+    );
+    let json = home.script(&["--json"], "echo 'a.c:1: error: x'; exit 1");
+    assert_eq!(json.json()["errors_uncounted"], json!(false));
     assert!(
         ran.out.contains("\n+5,099 or more errors in the log\n"),
         "{}",
@@ -269,15 +276,57 @@ fn a_swallowed_exit_code_is_called_out() {
         ran.out
             .contains("\nnote: exit code 0, but the log reports 2 failed tests\n")
     );
+    // The failed tests are there as well, so nobody has to look a second time.
+    let script = "echo 'FAILED t.py::test_a - assert 1 == 2'; echo '1 failed in 0.10s'";
+    let script = format!("echo '=== short test summary info ==='; {script}");
+    let ran = home.script(&[], &script);
+    let want = "\nnote: exit code 0, but the log reports 1 failed test\nt.py: test_a: assert 1 == 2\nlog: ";
+    assert!(ran.out.contains(want), "{}", ran.out);
+    let json = home.script(&["--json"], &script).json();
+    assert_eq!(
+        (&json["ok"], &json["errors_total"]),
+        (&json!(true), &json!(1))
+    );
+    assert_eq!(json["errors"][0]["test"], "test_a");
+}
+
+#[test]
+fn long_names_do_not_cost_the_reason() {
+    let home = Home::new();
+    let folder = "CoreDataStackMigration/".repeat(8);
+    let test = "testLightweightMigrationWithSchemaVersion4";
+    let reason = "XCTAssertNil failed: \"Error Domain=NSCocoaErrorDomain Code=134140 \"Persistent store migration failed, missing mapping model.\" UserInfo={reason=No mapping model}\"";
+    let line = format!("/work/{folder}Tests.swift:142: error: -[App.Tests {test}] : {reason}");
+    let ran = home.script(&[], &format!("echo '{line}'; exit 1"));
+    let want = format!("/Tests.swift:142: Tests.{test}: {reason}\n");
+    assert!(ran.out.contains(&want), "{}", ran.out);
+    let json = home.script(&["--json"], &format!("echo '{line}'; exit 1"));
+    assert_eq!(json.json()["errors"][0]["message"], json!(reason));
+}
+
+#[test]
+fn json_has_the_details_of_every_error() {
+    let home = Home::new();
+    let case = |i| format!("t.ts({i},1): error TS{i}: bad\\n  because {i}\\n");
+    let script = format!("printf '{}{}{}'; exit 1", case(1), case(2), case(3));
+    let json = home.script(&["--json", "--max-lines", "6"], &script).json();
+    let errors = json["errors"].as_array().unwrap();
+    assert_eq!(errors.len(), 3);
+    for (i, error) in (1..).zip(errors) {
+        assert_eq!(error["detail"], json!([format!("because {i}")]));
+    }
 }
 
 #[test]
 fn control_characters_never_reach_the_reader() {
     let home = Home::new();
-    let script = r"printf 'a.c:1:1: error: \033]0;title\007\033[2Jred\b\b\n'; exit 1";
+    // In the name of the file there are also a C1 control and a mark that turns text around.
+    let script =
+        r"printf 'a\302\233\342\200\256b.c:1:1: error: \033]0;title\007\033[2Jred\b\b\n'; exit 1";
     for options in [&[][..], &["--json"]] {
         let ran = home.script(options, script);
         assert!(ran.out.contains("red"), "{}", ran.out);
+        assert!(!ran.out.contains('\u{202e}') && ran.out.contains("ab.c"));
         assert!(
             !ran.out.contains(|c: char| c.is_control() && c != '\n'),
             "{:?}",

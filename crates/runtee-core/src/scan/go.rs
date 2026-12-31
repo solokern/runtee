@@ -152,7 +152,7 @@ impl Go {
         let Some((place, message)) = message_line(text) else {
             // Anything a running test prints is its own business.
             let printing = self.running.is_some() || self.ended.is_some();
-            return if printing { Claim::Open } else { Claim::Pass };
+            return if printing { Claim::Listen } else { Claim::Pass };
         };
         let error = Diagnostic::new(Rank::Cause, message).at(Some(place));
         if line.indent() == 0 && line.raw.contains(".go:") {
@@ -206,6 +206,9 @@ fn is_verdict(raw: &str) -> bool {
 
 /// `cart_test.go:14: got 2 want 3`. The message is empty if it only starts on the next line.
 fn message_line(text: &str) -> Option<(Location, &str)> {
+    if !text.contains(':') {
+        return None;
+    }
     let (place, message) = match text.split_once(": ") {
         Some(parts) => parts,
         None => (text.strip_suffix(':')?, ""),

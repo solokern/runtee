@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+mod apple;
 mod cargo;
 mod eslint;
 mod generic;
@@ -24,7 +25,7 @@ mod vitest;
 pub use sink::{Diagnostic, Rank};
 pub use tally::Tests;
 
-use crate::{Patterns, Preset, Runner, text};
+use crate::{Patterns, Preset, Runner, patterns::Matcher, text};
 use sink::Sink;
 use std::{
     collections::VecDeque,
@@ -44,7 +45,7 @@ pub struct Options {
     pub preset: Preset,
     /// The runner guessed from the command line. Only names a log that names no tool itself.
     pub hint: Option<Runner>,
-    /// Extra patterns from configuration files.
+    /// Extra patterns from configuration files. They add quotes, and cannot change a verdict.
     pub patterns: Patterns,
 }
 
@@ -63,6 +64,13 @@ pub struct Summary {
     pub errors_dropped: u64,
     /// There were too many errors to count them all, so the real number is higher.
     pub errors_uncounted: bool,
+    /// The strongest sign of a failure, whether it is among `errors` or not. Only the built-in
+    /// rules have a say in this, so that no configured pattern can hide or invent a failure.
+    pub evidence: Option<Rank>,
+    /// Lines that look like an error, but were left out because they match a pass pattern.
+    pub excused: u64,
+    /// Matching the configured patterns took too long, so they were not tried on every line.
+    pub patterns_gave_up: bool,
     /// The last line that matched a pass pattern.
     pub pass_line: Option<String>,
     /// The last lines that are not blank.
@@ -91,21 +99,19 @@ struct Line<'a> {
     raw: &'a str,
     /// Without white space on either side.
     text: &'a str,
-    /// Holds a word that tends to announce trouble. Saves most lines from closer looks.
-    alarming: bool,
-    /// Holds the word "warning".
-    warns: bool,
+    words: Words,
+    /// Matches a pass pattern, so it takes more than a suspicious word to report it.
+    excused: bool,
 }
 
 impl<'a> Line<'a> {
     fn new(raw: &'a str) -> Self {
         let raw = without_timestamp(raw);
-        let (alarming, warns) = trouble(raw);
         Self {
             raw,
             text: raw.trim(),
-            alarming,
-            warns,
+            words: Words::of(raw),
+            excused: false,
         }
     }
 
@@ -123,6 +129,10 @@ enum Claim {
     Done,
     /// Mine, and the next line probably is too.
     Open,
+    /// The next line may be mine. This one is just something that a test printed.
+    Listen,
+    /// What I had open ended before this line, so ask everyone about it, me included.
+    Over,
 }
 
 trait Parser {
@@ -138,6 +148,7 @@ struct Scanner<'a> {
     parsers: Vec<Box<dyn Parser>>,
     /// The parser that is in the middle of something.
     open: Option<usize>,
+    patterns: Matcher<'a>,
     sink: Sink,
     pass_line: Option<String>,
     tail: VecDeque<String>,
@@ -164,6 +175,7 @@ impl<'a> Scanner<'a> {
             options,
             parsers: all.into_iter().filter(|p| wanted(p.runner())).collect(),
             open: None,
+            patterns: Matcher::new(&options.patterns),
             sink: Sink::default(),
             pass_line: None,
             tail: VecDeque::with_capacity(TAIL_LINES),
@@ -172,33 +184,50 @@ impl<'a> Scanner<'a> {
 
     fn line(&mut self, bytes: &[u8]) {
         let plain = text::plain(bytes);
-        let line = Line::new(&plain);
+        let mut line = Line::new(&plain);
         if line.text.is_empty() {
             self.ask_open(&line);
             return;
         }
         self.remember(line.raw);
-        if !self.options.patterns.is_empty() && self.custom(line.text) {
-            return;
+        // Every line goes to the parsers, whatever the patterns say about it. These may come from a
+        // repository that has something to hide.
+        let found = self.patterns.look(line.text);
+        line.excused = found.pass;
+        let claim = self.ask(&line);
+        if found.pass {
+            self.pass_line = Some(text::clip(line.text, TAIL_WIDTH));
         }
-        let asked = self.open;
-        if self.ask_open(&line) != Claim::Pass {
-            return;
+        let is_known = !matches!(claim, Claim::Pass | Claim::Listen);
+        if let Some(error) = found.error.filter(|_| !is_known) {
+            self.sink.runner = Runner::Generic;
+            self.sink.report(error);
+        }
+    }
+
+    fn ask(&mut self, line: &Line<'_>) -> Claim {
+        let mut asked = self.open;
+        match self.ask_open(line) {
+            Claim::Pass => {}
+            Claim::Over => asked = None,
+            claim => return claim,
         }
         for (i, parser) in self.parsers.iter_mut().enumerate() {
             if asked == Some(i) {
                 continue;
             }
             self.sink.runner = parser.runner();
-            match parser.line(&line, &mut self.sink) {
-                Claim::Pass => {}
-                Claim::Done => return,
-                Claim::Open => {
+            let claim = parser.line(line, &mut self.sink);
+            match claim {
+                Claim::Pass | Claim::Over => {}
+                Claim::Done => return claim,
+                Claim::Open | Claim::Listen => {
                     self.open = Some(i);
-                    return;
+                    return claim;
                 }
             }
         }
+        Claim::Pass
     }
 
     fn ask_open(&mut self, line: &Line<'_>) -> Claim {
@@ -210,24 +239,10 @@ impl<'a> Scanner<'a> {
         };
         self.sink.runner = parser.runner();
         let claim = parser.line(line, &mut self.sink);
-        if claim == Claim::Open {
+        if matches!(claim, Claim::Open | Claim::Listen) {
             self.open = Some(open);
         }
         claim
-    }
-
-    /// Applies the configured patterns. They come before every built-in rule.
-    fn custom(&mut self, line: &str) -> bool {
-        if self.options.patterns.is_pass(line) {
-            self.pass_line = Some(text::clip(line, TAIL_WIDTH));
-            return true;
-        }
-        let Some(found) = self.options.patterns.error(line) else {
-            return false;
-        };
-        self.sink.runner = Runner::Generic;
-        self.sink.report(found);
-        true
     }
 
     fn remember(&mut self, raw: &str) {
@@ -238,7 +253,7 @@ impl<'a> Scanner<'a> {
             String::new()
         };
         line.clear();
-        line.extend(raw.trim_end().chars().take(TAIL_WIDTH));
+        line.push_str(text::start(raw.trim_end(), TAIL_WIDTH));
         self.tail.push_back(line);
     }
 
@@ -252,6 +267,7 @@ impl<'a> Scanner<'a> {
             Preset::Auto => self.sink.likely_runner(self.options.hint),
         };
         let (tests, warnings) = (self.sink.tests(), self.sink.warnings());
+        let (evidence, excused) = (self.sink.evidence, self.sink.excused);
         let found = self.sink.into_errors();
         Summary {
             runner,
@@ -260,6 +276,9 @@ impl<'a> Scanner<'a> {
             errors: found.errors,
             errors_dropped: found.dropped,
             errors_uncounted: found.or_more,
+            evidence,
+            excused,
+            patterns_gave_up: self.patterns.gave_up(),
             pass_line: self.pass_line,
             tail: self.tail.into(),
             lines,
@@ -267,36 +286,55 @@ impl<'a> Scanner<'a> {
     }
 }
 
-/// Looks for telling words in one pass: `(alarming, warns)`.
-fn trouble(text: &str) -> (bool, bool) {
-    let bytes = text.as_bytes();
-    let (mut alarming, mut warns) = (false, false);
-    for (i, byte) in bytes.iter().enumerate() {
-        let words: &[&str] = match byte.to_ascii_lowercase() {
-            b'e' => &["error", "exception", "err!"],
-            b'f' => &["fail", "fatal"],
-            b'p' => &["panic", "permission denied"],
-            b'n' => &["not found", "no such"],
-            b's' => &["segmentation"],
-            b'u' => &["undefined"],
-            b'c' => &["cannot"],
-            b't' => &["traceback"],
-            b'l' => &["elifecycle"],
-            b'w' => &["warn"],
-            _ => continue,
-        };
-        let rest = bytes.get(i..).unwrap_or_default();
-        let found = words.iter().any(|word| {
-            let start = rest.get(..word.len());
-            start.is_some_and(|s| s.eq_ignore_ascii_case(word.as_bytes()))
-        });
-        if found && matches!(byte, b'w' | b'W') {
-            warns = true;
-        } else {
-            alarming |= found;
+/// Telling words, in any letter case. They save most lines from closer looks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Words {
+    /// Holds a word that tends to announce trouble.
+    alarming: bool,
+    /// That word is not just "error" or "fail", which many tools print when all is well.
+    rare: bool,
+    /// Holds the word "warning".
+    warns: bool,
+}
+
+impl Words {
+    fn of(text: &str) -> Self {
+        let bytes = text.as_bytes();
+        let mut found = Self::default();
+        for (i, pair) in bytes.windows(2).enumerate() {
+            let &[first, second] = pair else { break };
+            // Two letters rule out nearly every position of most lines. 0x20 makes them small.
+            let words: &[&str] = match (first | 0x20, second | 0x20) {
+                (b'e', b'r') => &["error", "err!"],
+                (b'e', b'x') => &["exception"],
+                (b'e', b'l') => &["elifecycle"],
+                (b'f', b'a') => &["fail", "fatal"],
+                (b'p', b'a') => &["panic"],
+                (b'p', b'e') => &["permission denied"],
+                (b'n', b'o') => &["not found", "no such"],
+                (b's', b'e') => &["segmentation"],
+                (b'u', b'n') => &["undefined"],
+                (b'c', b'a') => &["cannot"],
+                (b't', b'r') => &["traceback"],
+                (b'w', b'a') => &["warn"],
+                _ => continue,
+            };
+            let rest = bytes.get(i..).unwrap_or_default();
+            let starts = |word: &&str| {
+                let start = rest.get(..word.len());
+                start.is_some_and(|s| s.eq_ignore_ascii_case(word.as_bytes()))
+            };
+            match words.iter().copied().find(starts) {
+                None => {}
+                Some("warn") => found.warns = true,
+                Some(word) => {
+                    found.alarming = true;
+                    found.rare |= !matches!(word, "error" | "fail");
+                }
+            }
         }
+        found
     }
-    (alarming, warns)
 }
 
 /// CI systems put `2026-12-31T08:44:52.0620000Z ` in front of every line.
@@ -355,11 +393,14 @@ fn is_echo(message: &str) -> bool {
         "test run failed",
     ];
     let message = message.trim_start_matches("error: ");
+    let phrases = [
+        "failed with a nonzero exit code",
+        " target failed",
+        " targets failed",
+        " target(s) failed",
+    ];
     STARTS.iter().any(|start| message.starts_with(start))
-        || message.contains("failed with a nonzero exit code")
-        || message.contains(" target failed")
-        || message.contains(" targets failed")
-        || message.contains(" target(s) failed")
+        || (message.contains("failed") && phrases.iter().any(|p| message.contains(p)))
 }
 
 /// Takes `text` as the message, or as a detail once there is a message.

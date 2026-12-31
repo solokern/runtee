@@ -22,12 +22,12 @@
       "type": "object",
       "required": [
         "kind", "exit_code", "signal", "timed_out", "duration_ms", "label", "runner", "tests",
-        "warnings", "errors_total", "errors", "notes", "tail", "log"
+        "warnings", "errors_total", "errors_uncounted", "errors", "notes", "tail", "log"
       ],
       "properties": {
         "kind": { "enum": ["run", "inspect"] },
         "ok": {
-          "description": "Exit code 0. For a log without a recorded exit code, whether it shows no errors.",
+          "description": "Exit code 0. For a log without a recorded exit code, whether the built-in rules find no failure in it.",
           "type": "boolean"
         },
         "exit_code": {
@@ -57,13 +57,17 @@
         },
         "warnings": { "type": "integer", "minimum": 0 },
         "errors_total": {
-          "description": "Distinct errors in the log. `errors` holds the first of them, as many as --max-lines allows. Counting stops at a few thousand.",
+          "description": "Distinct errors in the log. `errors` holds the first of them, as many as --max-lines allows. 0 for a passing run, unless its log reports failed tests.",
           "type": "integer",
           "minimum": 0
         },
+        "errors_uncounted": {
+          "description": "True if there were too many distinct errors to count, so that the real number is above `errors_total`.",
+          "type": "boolean"
+        },
         "errors": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } },
         "notes": {
-          "description": "Contradictions, such as exit code 0 with failed tests.",
+          "description": "What a reader should know before trusting the rest, such as exit code 0 with failed tests.",
           "type": "array",
           "items": { "type": "string" }
         },

@@ -27,7 +27,7 @@ impl Parser for Tsc {
                 return Claim::Done;
             }
         }
-        self.error = line.alarming.then(|| parse(line.text)).flatten();
+        self.error = line.words.alarming.then(|| parse(line.text)).flatten();
         if self.error.is_none() {
             return Claim::Pass;
         }
