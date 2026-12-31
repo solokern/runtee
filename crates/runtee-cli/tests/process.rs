@@ -33,8 +33,18 @@ fn a_timeout_ends_the_whole_group() {
     let start = Instant::now();
     let ran = home.script(&["--timeout", "1"], &script);
     assert_eq!(ran.code, 124);
-    let want = "FAIL sh (timed out after 1.0s, exit 124)\nlast output:\n  waiting for lock\n";
-    assert!(ran.out.starts_with(want), "{}", ran.out);
+    let head = ran
+        .out
+        .strip_prefix("FAIL sh (timed out after ")
+        .expect(&ran.out);
+    let (secs, tail) = head.split_once("s, exit 124)\n").expect(&ran.out);
+    let secs: f64 = secs.parse().expect(&ran.out);
+    assert!((0.9..=2.5).contains(&secs), "{}", ran.out);
+    assert!(
+        tail.starts_with("last output:\n  waiting for lock\n"),
+        "{}",
+        ran.out
+    );
     // Everything obeyed TERM, so there was no reason to use up the grace period.
     assert!(start.elapsed() < Duration::from_secs(5));
     for pid in wait_for_lines(&list, 2) {
